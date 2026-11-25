@@ -21,8 +21,6 @@ def intake(tag,h):
             if p.is_file():
                 raw=p.read_bytes(); data=read(p)
                 if data['protocol_sha256']!=h: raise ValueError(f'Protocol mismatch: {p}')
-                if tag=='B' and any(not m.get('metadata',{}).get('wind_only',False) for m in data['models'].values()):
-                    raise ValueError('Expected B wind-only metadata')
                 return home,data['models'],str(p.resolve()),sha256(raw).hexdigest()
     raise SystemExit(f'Waiting for {tag} DEVELOPMENT/DONE')
 
@@ -53,6 +51,8 @@ def freeze(d,cuts,h):
     for c in DEV:
         f=fold(d,cuts[c]); base=historic(c,f)['R4']
         arr={(tag,k):load_model(home,m,c,f) for tag,(home,models,_,_) in inputs.items() for k,m in models.items()}
+        for (tag,_),values in arr.items():
+            if tag=='B': np.testing.assert_array_equal(values[...,:2],base[...,:2])
         for k,p in candidates.items():
             pred=apply(base,arr,p); scores[k][c]=measure(pred,f); stability[k][c]=blocks(pred,base,f)
     pp={k:pooled(list(v.values())) for k,v in scores.items()}; eligible=[]
@@ -85,7 +85,9 @@ def final(d,cuts,h,lock):
     f=fold(d,cuts['C3']); base=historic('C3',f)['R4']; arrays={}
     for tag,key,w in p['parts']:
         home,models=inputs[tag]
-        if tag=='B': arrays[tag,key]=load_model(home,b_entries[key],'C3',f)
+        if tag=='B':
+            arrays[tag,key]=load_model(home,b_entries[key],'C3',f)
+            np.testing.assert_array_equal(arrays[tag,key][...,:2],base[...,:2])
         else:
             m=models[key]['metadata']; preds=[obtain(d,'C3',cuts['C3'],m['arm'],s,lock) for s in m['seeds']]
             arrays[tag,key]=np.mean(preds,axis=0,dtype='float64').astype('float32')
