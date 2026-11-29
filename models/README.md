@@ -1,8 +1,11 @@
 # models/
 
-Aquí van los **pesos de tu modelo final**: los mismos que generaron tu submission de Kaggle y que carga tu producto.
+`ensemble.pt` (v10, ~198 MB) pasa el límite de 100 MB de GitHub, así que **no está en el repo**.
 
-- Guarda solo los pesos, sin el estado del optimizador. Por ejemplo, en PyTorch: `torch.save(model.state_dict(), "models/modelo.pt")`.
-- Si aun así pasan de **100 MB** (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README principal y aquí.
+**Descarga:** https://drive.google.com/file/d/1eKPaU09V0NwFPfr2bn-oF5RFLZ_jh-8R/view?usp=sharing
 
-Link a los pesos (solo si no están en esta carpeta): [pegar link]
+Guárdalo como `models/ensemble.pt`. Es el mismo archivo que genera `train/submission_notebook.ipynb`
+(Output de Kaggle) y el que carga la app (`app/ejemplo_producto.py`).
+
+> Si el navegador lo descarga como `ensemble.zip`, solo cámbiale el nombre a `ensemble.pt` (no lo descomprimas):
+> un archivo de PyTorch por dentro es un zip.
