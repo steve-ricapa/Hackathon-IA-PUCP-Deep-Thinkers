@@ -8,9 +8,8 @@ Este ejemplo hace un "alerta de heladas" muy simple para las próximas 24 horas:
   2. Lo pasa por `predecir()`, que devuelve mapas de 3 km (70x35) de RH, T, U, V.
   3. Marca las zonas donde la temperatura baja de 0 °C y guarda un mapa en salidas/.
 
-IMPORTANTE: `predecir()` trae un MODELO DE RELLENO (interpolación + corrección por
-altura), solo para que el ejemplo corra. NO es un modelo válido para la hackathon.
-Reemplázalo por TU modelo de Kaggle, con los mismos pesos de tu submission final.
+`predecir()` carga el ensamble del equipo (models/ensemble.pt), el mismo de la submission
+final de Kaggle, generado por train/submission_notebook.ipynb.
 
 Uso:
     pip install -r requirements.txt
@@ -27,7 +26,7 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
-from gfs_forecast import LATS as GFS_LATS, LONS as GFS_LONS, get_gfs_forecast, make_windows
+from gfs_forecast import LATS as GFS_LATS, LONS as GFS_LONS, get_gfs_forecast
 
 VARS = ["RH", "T", "U", "V"]
 APP = Path(__file__).resolve().parent          # carpeta app/
@@ -37,27 +36,33 @@ RAIZ = APP.parent                                # raíz del repositorio
 # ---------------------------------------------------------------------------
 # 1. TU MODELO VA AQUÍ
 # ---------------------------------------------------------------------------
-def predecir(Xw, static):
+_MODELOS = None
+
+
+def predecir(X, times, static, pesos=RAIZ / "models" / "ensemble.pt"):
     """
     Entrada:
-      Xw     : (N, 3, 17, 13, 4) ventanas [t-2, t-1, t] del GFS, en unidades físicas
-               (RH %, T K, U m/s, V m/s). Fila 0 = norte.
+      X      : (N, 17, 13, 4) GFS horario, en unidades físicas (RH %, T K, U m/s, V m/s). Fila 0 = norte.
+               Tal como lo devuelve get_gfs_forecast(): horas consecutivas.
+      times  : (N,) 'YYYYMMDDHH' en UTC
       static : contenido de static.npz (dem, wrf_lats, wrf_lons, ...)
     Salida:
       Y      : (N, 70, 35, 4) mapas a 3 km, mismas unidades. FILA 0 = SUR (como en Kaggle).
 
-    Reemplaza este cuerpo por tu modelo. Ejemplo con PyTorch:
-        modelo = MiRed(); modelo.load_state_dict(torch.load("models/mi_modelo.pt"))
-        Xn = normalizar(Xw)            # igual que en tu entrenamiento
-        Y = desnormalizar(modelo(Xn))  # (N, 70, 35, 4)
+    Usa el MISMO ensamble de la submission final de Kaggle (models/ensemble.pt), generado por
+    train/submission_notebook.ipynb. Las ventanas de horas (p. ej. t-2..t o t-2..t+2) se arman con
+    la misma configuración guardada en los pesos.
     """
-    # --- MODELO DE RELLENO (no usar en la entrega) ---
-    Xt = Xw[:, -1]                                        # solo la hora t
-    Y = _interpolar_a_wrf(Xt, static["wrf_lats"], static["wrf_lons"])
-    dem = static["dem"].astype(np.float32)
-    dem_suave = _suavizar(dem, k=9)                       # relieve "visto" a baja resolución
-    Y[..., 1] -= 0.0065 * (dem - dem_suave)               # T baja ~6.5 °C por km extra de altura
-    return Y
+    global _MODELOS
+    from model import load_ensemble, predict_hours
+    if _MODELOS is None:
+        if not Path(pesos).exists() and (RAIZ / "models" / "ensemble_provisional.pt").exists():
+            print("AVISO: no hay models/ensemble.pt; uso models/ensemble_provisional.pt (solo para probar la app).")
+            pesos = RAIZ / "models" / "ensemble_provisional.pt"
+        if not Path(pesos).exists():
+            raise SystemExit(f"No encuentro {pesos}. Corre train/submission_notebook.ipynb o baja los pesos (ver README).")
+        _MODELOS = load_ensemble(str(pesos), static)
+    return predict_hours(_MODELOS, np.asarray(X, np.float32), times, static)
 
 
 # ---------------------------------------------------------------------------
@@ -139,8 +144,8 @@ def main():
         X, times = get_gfs_forecast(start_date=a.desde, end_date=a.hasta or a.desde)
     else:
         X, times = get_gfs_forecast(forecast_hours=a.horas, cache_path=str(APP / "gfs_cache.npz"))
-    Xw, times = make_windows(X, times)
-    Y = predecir(Xw, static)
+    times = np.asarray(times).astype(str)
+    Y = predecir(X, times, static)
     assert Y.shape[1:] == (70, 35, 4), f"predecir() debe devolver (N, 70, 35, 4), devolvió {Y.shape}"
 
     tmin, hora_min, helada = alerta_heladas(Y, times)
