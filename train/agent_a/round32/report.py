@@ -40,6 +40,9 @@ CONTINUATION = {
                       'I08': ('I08-curvature','I08-isotropic')},
     'continuation5': {'F02': ('vicreg','view'), 'F10': ('mask','double'), 'I09': ('sam','double'),
                       'I10': ('swa','ema'), 'J05': ('cvae','double')},
+    'continuation7': {'X02': ('X02-predicted','X02-hour'), 'E07': ('E07-global','E07-local'),
+                      'E08': ('E08-latent','E08-pool'), 'H09': ('H09-terrain','H09-latitude'),
+                      'D11': ('D11-sobolev','D11-flat')},
 }
 FIELDS = ('id','configuration','state','panel','control','score','rmse_rh','rmse_t','rmse_u','rmse_v',
           'delta_control','delta_r28','seconds','decision')
@@ -102,6 +105,8 @@ if __name__=='__main__':
     path=own/'RESEARCH_QUEUE.json'
     queue=json.loads(path.read_text(encoding='utf-8'))
     queue['families'].setdefault('X',{})['X01']='Sensibilidad del emparejamiento al caliper y reciprocidad'
+    if (ROOT/'continuation7.json').exists():
+        queue['families']['X']['X02']='Pendiente transversal residual T condicionada por GFS'
     checkpoints={
         'G01':('BLOCKED_LICENSE','Sin licencia integral acreditada para código DPOT'),
         'G03':('BLOCKED_LICENSE','MIT del código no acredita pesos MPP de Drive'),

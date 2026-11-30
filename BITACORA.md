@@ -116,6 +116,7 @@ Cada ID es una ronda o familia auditada; no representa el número de ajustes ind
 - Bloque 4: red térmica acoplada **0,549508168** vs relajación local **0,549504810**, sin ganancia sobre R28 **0,549516598**. Vapor acoplado, contrastes regionales, ARD y curvatura no pasan la puerta. [Controles y reproducción](train/agent_a/round32/PROGRESS.md).
 - Bloque 5: cVAE **0,545572** vs regresión **0,544682**, por debajo de R28. VICReg, máscara, SAM y SWA no pasan la puerta. [Controles y reproducción](train/agent_a/round32/PROGRESS.md).
 - Bloque 6: la pendiente transversal T–DEM condicionada por hora transfiere mejor que una pendiente global en cuatro semanas; es un diagnóstico escalar, no ganancia de score ni un lapse rate físico. Las odds entre ambientes pierden contra probabilidad constante. [Cinco diagnósticos](train/agent_a/round32/PROGRESS.md).
+- Bloque 7: X02 no convierte el diagnóstico T–DEM en ganancia sobre R28; la atención global pierde vs local y el cuello latente solo mejora marginalmente sobre bandas. Bases DEM no ganan al PCA global ni Sobolev al ridge isotrópico. [Resultados y reproducción](train/agent_a/round32/PROGRESS.md).
 
 ### Reproducción de Steve
 
@@ -174,6 +175,7 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 | Steve | R32 reanudación: C10/K08/F08/D09/I08 | Contrastar estado térmico, vapor acoplado, contrastes regionales, varianzas ARD y curvatura. | Descartado | 2026-11-30 | [Cinco contrastes E0/E1](train/agent_a/round32/PROGRESS.md). |
 | Steve | R32 reanudación: F02/F10/I09/I10/J05 | Contrastar invariancia a vistas, máscaras de objetivos, SAM, promedio de pesos y prior generativo. | Descartado | 2026-11-30 | [Cinco contrastes E0/E1](train/agent_a/round32/PROGRESS.md). |
 | Steve | R32 reanudación: A04/A07/A08/A09/A10 | Diagnosticar razón de densidad, extrapolación, pendiente transversal, extremos y dispersión. | Validado | 2026-11-30 | [Resultados descriptivos; sin promoción](train/agent_a/round32/PROGRESS.md). |
+| Steve | R32 reanudación: X02/E07/E08/H09/D11 | Probar pendiente residual, atención global y comprimida, bases por relieve y contracción funcional. | Descartado | 2026-11-30 | [Cinco contrastes E0/E1](train/agent_a/round32/PROGRESS.md). |
 
 ## Índice de papers
 

@@ -179,7 +179,8 @@
       "K12": "Identificabilidad parcial"
     },
     "X": {
-      "X01": "Sensibilidad del emparejamiento al caliper y reciprocidad"
+      "X01": "Sensibilidad del emparejamiento al caliper y reciprocidad",
+      "X02": "Pendiente transversal residual T condicionada por GFS"
     }
   },
   "overrides": {
@@ -1463,6 +1464,106 @@
       "seconds": 0.027,
       "reason": "Descriptivo; no candidato",
       "next": "Diagnóstico de sensibilidad, no ajuste"
+    },
+    "X02": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "X02-predicted",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "X02-hour",
+      "score": 0.54867639,
+      "rmse": [
+        7.134752284,
+        0.791104841,
+        1.433290967,
+        1.264254075
+      ],
+      "delta": -0.000840208,
+      "seconds": 0.123,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 8.53e-07
+    },
+    "E07": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "E07-global",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "E07-local",
+      "score": 0.545953768,
+      "rmse": [
+        7.168029912,
+        0.788627899,
+        1.448760663,
+        1.274692494
+      ],
+      "delta": -0.00356283,
+      "seconds": 18.319,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -0.000926279
+    },
+    "E08": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "E08-latent",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "E08-pool",
+      "score": 0.545705986,
+      "rmse": [
+        7.184477779,
+        0.790304091,
+        1.448458625,
+        1.273948722
+      ],
+      "delta": -0.003810612,
+      "seconds": 5.791,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 7.8273e-05
+    },
+    "H09": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "H09-terrain",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "H09-latitude",
+      "score": 0.547448916,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.445523347,
+        1.271983035
+      ],
+      "delta": -0.002067683,
+      "seconds": 0.249,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 0.000205028
+    },
+    "D11": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "D11-sobolev",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "D11-flat",
+      "score": 0.547379152,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.440048145,
+        1.276834347
+      ],
+      "delta": -0.002137446,
+      "seconds": 0.421,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -0.00064131
     }
   }
 }

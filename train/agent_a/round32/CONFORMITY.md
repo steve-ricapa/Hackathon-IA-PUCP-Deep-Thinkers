@@ -27,3 +27,5 @@ C10/K08/F08/D09/I08 mantienen el preflight. La recurrencia térmica usa GFS pres
 F02/F10/I09/I10/J05: ajustes exclusivamente CPU desde cero. No se ocultan ni usan etiquetas de evaluación en predicción; el posterior cVAE recibe WRF solo en ajuste, el camino de evaluación usa únicamente el prior GFS y 32 muestras antitéticas reproducibles.
 
 A04/A07/A08/A09/A10 son diagnósticos tempranos retrospectivos. Ninguna odds ni etiqueta de evaluación ajusta pesos de predicción. Los campos archivados se leen por hash y las salidas de inferencia quedan privadas.
+
+X02/E07/E08/H09/D11 mantienen CPU, soporte y cortes tempranos. La proyección de temperatura usa DEM y T GFS actual para cada consulta; su regresor se ajusta con WRF del prefijo. La atención no cruza horas ni lotes. No se descargaron nuevos pesos ni se abrió C3, test o leaderboard.
