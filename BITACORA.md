@@ -131,6 +131,12 @@ Cada ID es una ronda o familia auditada; no representa el número de ajustes ind
 - **Contraste cronológico:** E0 purgado (104 h OOF) → E1 (79 h). El mejor híbrido exploratorio obtuvo **0,553325142** vs R28 **0,553176197**, sólo **+0,00000878** frente a relieve sencillo; reduce U y empeora V. Al añadir WindNinja directo, la junta a 9 km pasa de **0,553270974** a **0,553087340**. Sin transferencia independiente ni ganancia gruesa que justifique C0–C2. Quedan **0,046675** puntos a 0,60 en E1.
 - **Reproducción:** [informe](train/agent_a/round33/PROGRESS.md), [comandos](train/agent_a/round33/INSTALL.md) y [referencias](train/agent_a/round33/REFERENCES.md). Piloto y biblioteca idénticos desde clon limpio sin WRF ni cachés de R28; el evaluador pareado conserva dependencias históricas. R28 autónomo sigue sin certificar. Sin C3/test/leaderboard/submissions ni difusión de campos o binarios.
 
+### R34: dinámica térmica, fase y circulación regional
+
+- **Cerrado sin promoción.** En 191 h E0/E1 la dirección aporta **55,38 %** de SSE euclídea U/V; las 21 UTC aportan **31,17 %** de SSE normalizada. A 3 h, giros ≥60° en **33,77 %** de pares WRF no calmos vs **24,32 %** de R28; el contraste causal de rotación gruesa no transfiere. El ciclo residual medio de 24/12 h sólo explica **4,14 %**; el grueso 9 km concentra **76,03 %**. R28 ya capta el cambio medio de ascenso a descenso y no se identificó un desfase global de horas.
+- **Factorial masa, 191 h**, sin repetir M00 ni CFD. Escala de ladera y escenarios de temperatura/nubosidad/α auditados con el binario 4.0.0. Estabilidad automática **+0,00001690**, banco nuboso condicionado **+0,00003695** pero sólo **+0,00000479** vs C50 condicionado; α fijo condicionado y el híbrido de cinco brazos pierden. Fase exacta por episodio sólo **+0,00010348** en oráculo. El modelo regional supera el reloj pareado pero no el control R28.
+- **Mejor:** contracción del ciclo medio, **0,553317599** vs **0,553176197** en 79 h E1 (104 h de OOF E0 purgado; RH/T fijos), **+0,000141403**, **0,115 %** de SSE gruesa 9 km, **0,302 %** del margen local a 0,60. No se abrieron C0–C2 ni C3. [Informe](train/agent_a/round34/PROGRESS.md) · [reproducción](train/agent_a/round34/REPLAY.md) · [fuentes](train/agent_a/round34/REFERENCES.md). Clon sin Y: 24 campos sintéticos exactos y recarga R34 con D/P y bancos privados; R28 autónomo sigue bloqueado.
+
 ### Reproducción de Steve
 
 Ejecutar desde la raíz con el entorno, código local y artefactos ya verificados. Sustituir `python` por el intérprete del entorno. Los paths `roundXX/` de las tablas son relativos a `train/agent_a/`; reportes y punteros se guardan en el archivo experimental local de cada ronda. Un comando histórico no autoriza entrenar, consultar test o lanzar un envío.
@@ -200,6 +206,7 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 | Steve | R32 nueva ventana: estructura, incertidumbre y selección interna | Contrastar marcos direccionales, diccionarios jerárquicos, bases vectoriales, ramas bayesianas y ajuste implícito. | Descartado | 2026-11-30 | [R32](train/agent_a/round32/PROGRESS.md). |
 | Steve | R32 G09: adaptación TabICLv2 | Fine-tuning causal de la cabeza latente contra el checkpoint congelado y ridge en soporte común. | Descartado | 2026-11-30 | [R32](train/agent_a/round32/PROGRESS.md). |
 | Steve | R33 WindNinja/Windmapper | ¿Aporta el flujo consistente en masa información residual no incluida en R28, en particular a 9 km? Aislar primero orientación, bordes y forzamiento. | Cerrado sin promoción | 2026-11-30 | [Informe R33](train/agent_a/round33/PROGRESS.md): masa/CFD verificados; no hay ventaja incremental suficiente frente a controles pareados. |
+| Steve | R34: dinámica térmica, fase y circulación regional | ¿Las respuestas factoriales de WindNinja o una fase armónica explícita recuperan SSE gruesa residual de R28 más allá de controles de reloj y relieve? | Cerrado sin promoción | 2026-11-30 | [Informe R34](train/agent_a/round34/PROGRESS.md): ganancia causal pequeña; no se reabren cortes C. |
 
 ## Índice de papers
 
