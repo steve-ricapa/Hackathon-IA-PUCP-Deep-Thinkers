@@ -387,7 +387,23 @@
     },
     "H08": {
       "novelty": "PARTIAL_OVERLAP",
-      "reason": "EOF conjunto de R27 ya aprende bases vectoriales; solo diseño geométrico restringido es nuevo"
+      "reason": "No pasa puerta temprana",
+      "estimated_minutes": 5,
+      "configuration": "H08-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "H08-base",
+      "score": 0.547679096,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.442891315,
+        1.272113008
+      ],
+      "delta": -0.001837502,
+      "seconds": 0.418,
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -0.000101314
     },
     "I10": {
       "novelty": "PARTIAL_OVERLAP",
@@ -411,11 +427,43 @@
     },
     "J08": {
       "novelty": "PARTIAL_OVERLAP",
-      "reason": "R23 con pesos convexos; solo diferente con integración posterior demostrable"
+      "reason": "No pasa puerta temprana",
+      "estimated_minutes": 5,
+      "configuration": "J08-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "J08-base",
+      "score": 0.547689183,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.443370057,
+        1.27165553
+      ],
+      "delta": -0.001827416,
+      "seconds": 0.454,
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 1.1296e-05
     },
     "J09": {
       "novelty": "PARTIAL_OVERLAP",
-      "reason": "R24 remuestreo por bloques; no repetir sin inferencia condicionada verificable"
+      "reason": "No pasa puerta temprana",
+      "estimated_minutes": 5,
+      "configuration": "J09-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "J09-base",
+      "score": 0.548058006,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.440952805,
+        1.270460324
+      ],
+      "delta": -0.001458592,
+      "seconds": 0.417,
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 4.202e-06
     },
     "C01": {
       "novelty": "PARTIAL_OVERLAP",
@@ -2124,6 +2172,551 @@
       "reason": "No pasa puerta temprana",
       "next": "Sin escalamiento con este diseño",
       "delta_control": 3.6813e-05
+    },
+    "G14": {
+      "state": "BLOCKED",
+      "conformity": "BLOCKED_PROVENANCE",
+      "reason": "TTM r2, TimesFM 2.5 y MOMENT Small: no se acredita inventario geotemporal exacto para el uso autorizado",
+      "next": "Solo reabrir con evidencia verificable"
+    },
+    "G15": {
+      "state": "BLOCKED",
+      "conformity": "BLOCKED_LICENSE",
+      "reason": "SwinIR-S real DIV2K: licencia del código acreditada; sin permiso o hash específico del peso en el release examinado",
+      "next": "Solo reabrir con evidencia verificable"
+    },
+    "K06": {
+      "state": "BLOCKED",
+      "conformity": "BLOCKED_LICENSE",
+      "reason": "Ningún backbone físico previsto DPOT/MPP/Poseidon supera el gate de código/pesos",
+      "next": "Solo reabrir con evidencia verificable"
+    },
+    "K02": {
+      "state": "BLOCKED",
+      "novelty": "PARTIAL_OVERLAP",
+      "conformity": "PASS",
+      "reason": "No cumple la condición del catálogo: DeepONet y TabICL no muestran señal ni complementariedad verificable",
+      "next": "Solo reabrir si alguno de los componentes muestra señal o una ablación previa demuestra complementariedad"
+    },
+    "D01": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "D01-hard",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "D01-trees",
+      "score": 0.546902261,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.448072874,
+        1.274560072
+      ],
+      "delta": -0.002614337,
+      "seconds": 0.467,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -0.000417287
+    },
+    "D02": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "D02-soft",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "D01-hard",
+      "score": 0.547210799,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.445220228,
+        1.27420773
+      ],
+      "delta": -0.002305799,
+      "seconds": 0.43,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 0.000308538
+    },
+    "J10": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "J10-learned",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "J10-shared",
+      "score": 0.547452628,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.44482872,
+        1.272493608
+      ],
+      "delta": -0.002063971,
+      "seconds": 0.936,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -4.622e-06
+    },
+    "J06": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "J06-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "J06-base",
+      "score": 0.547201384,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.446406644,
+        1.273361358
+      ],
+      "delta": -0.002315214,
+      "seconds": 1.925,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 0.000211968
+    },
+    "F03": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "F03-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "F03-base",
+      "score": 0.547027783,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.447770394,
+        1.273747743
+      ],
+      "delta": -0.002488815,
+      "seconds": 1.765,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 2.783e-05
+    },
+    "F09": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "F09-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "F09-base",
+      "score": 0.547209322,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.446581289,
+        1.273158913
+      ],
+      "delta": -0.002307277,
+      "seconds": 1.402,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -2.2e-08
+    },
+    "I01": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "I01-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "I01-base",
+      "score": 0.545852704,
+      "rmse": [
+        7.217942869,
+        0.789921025,
+        1.447015361,
+        1.271481238
+      ],
+      "delta": -0.003663895,
+      "seconds": 1.513,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 0.000137397
+    },
+    "I11": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "I11-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "I11-base",
+      "score": 0.545555291,
+      "rmse": [
+        7.223285319,
+        0.790633797,
+        1.448063793,
+        1.271987052
+      ],
+      "delta": -0.003961307,
+      "seconds": 1.254,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -0.000160016
+    },
+    "F13": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "F13-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "F13-base",
+      "score": 0.545703224,
+      "rmse": [
+        7.220958108,
+        0.790241469,
+        1.447700422,
+        1.271623217
+      ],
+      "delta": -0.003813375,
+      "seconds": 1.392,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -3.055e-06
+    },
+    "I07": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "I07-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "I07-base",
+      "score": 0.545565326,
+      "rmse": [
+        7.219358316,
+        0.790594838,
+        1.447976126,
+        1.272334257
+      ],
+      "delta": -0.003951273,
+      "seconds": 1.54,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -8.6498e-05
+    },
+    "F12": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "F12-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "F12-base",
+      "score": 0.545630242,
+      "rmse": [
+        7.222203006,
+        0.79040588,
+        1.447476672,
+        1.272138417
+      ],
+      "delta": -0.003886356,
+      "seconds": 1.373,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 4.806e-06
+    },
+    "I05": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "I05-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "I05-base",
+      "score": 0.545662245,
+      "rmse": [
+        7.221693876,
+        0.790185156,
+        1.447436389,
+        1.272167614
+      ],
+      "delta": -0.003854353,
+      "seconds": 2.216,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 3.6809e-05
+    },
+    "I06": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "I06-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "I06-base",
+      "score": 0.547295369,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.446559033,
+        1.272457734
+      ],
+      "delta": -0.002221229,
+      "seconds": 1.675,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -4.12e-07
+    },
+    "C12": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "C12-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "C12-base",
+      "score": 0.548000179,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.443305569,
+        1.269108863
+      ],
+      "delta": -0.001516419,
+      "seconds": 0.387,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -1.8343e-05
+    },
+    "C13": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "C13-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "C13-base",
+      "score": 0.547353526,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.44625504,
+        1.272209109
+      ],
+      "delta": -0.002163072,
+      "seconds": 0.182,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 7.724e-05
+    },
+    "K09": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "K09-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "K09-base",
+      "score": 0.548015763,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.443152056,
+        1.269098415
+      ],
+      "delta": -0.001500835,
+      "seconds": 0.979,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 8e-09
+    },
+    "K07": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "K07-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "K07-base",
+      "score": 0.544303476,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.463430038,
+        1.284287704
+      ],
+      "delta": -0.005213123,
+      "seconds": 3.989,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -0.003337782
+    },
+    "K05": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "K05-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "K05-base",
+      "score": 0.547154609,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.447931127,
+        1.272563376
+      ],
+      "delta": -0.002361989,
+      "seconds": 0.163,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 4.4671e-05
+    },
+    "K04": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "K04-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "K04-base",
+      "score": 0.547909427,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.443215601,
+        1.269936819
+      ],
+      "delta": -0.001607171,
+      "seconds": 6.124,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 6.2617e-05
+    },
+    "E11": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "E11-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "E11-base",
+      "score": 0.547348847,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.446307176,
+        1.272207537
+      ],
+      "delta": -0.002167752,
+      "seconds": 2.501,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -0.000120297
+    },
+    "E04": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "E04-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "E04-base",
+      "score": 0.547306049,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.445534762,
+        1.273167133
+      ],
+      "delta": -0.00221055,
+      "seconds": 20.271,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 6.9216e-05
+    },
+    "H05": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "H05-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "H05-base",
+      "score": 0.547493221,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.445536181,
+        1.271603059
+      ],
+      "delta": -0.002023377,
+      "seconds": 1.041,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 0.000181192
+    },
+    "H07": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "H07-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "H07-base",
+      "score": 0.547759124,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.443296665,
+        1.271128709
+      ],
+      "delta": -0.001757474,
+      "seconds": 11.914,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -6.7008e-05
+    },
+    "K01": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "K01-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "K01-base",
+      "score": 0.547338936,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.445821286,
+        1.272669117
+      ],
+      "delta": -0.002177662,
+      "seconds": 6.392,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 8.6072e-05
+    },
+    "K03": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "K03-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "K03-base",
+      "score": 0.547433165,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.445013416,
+        1.272512127
+      ],
+      "delta": -0.002083433,
+      "seconds": 0.272,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 2.3112e-05
+    },
+    "F14": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "F14-new",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "F14-base",
+      "score": 0.54763232,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.44369909,
+        1.271873823
+      ],
+      "delta": -0.001884278,
+      "seconds": 0.414,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 4.345e-06
     }
   }
 }

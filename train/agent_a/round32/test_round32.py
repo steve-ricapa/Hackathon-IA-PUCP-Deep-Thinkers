@@ -16,7 +16,7 @@ from .humidity import features
 from .controlled import Dynamics, windows
 from .geodesic import weights
 from . import continuation, continuation2, continuation3, continuation4, continuation5, continuation6, continuation7, continuation8
-from . import distribution2, geometry2, operators2, tabicl_adapt, transfer2
+from . import bayes2, distribution2, geometry2, hybrids2, operators2, robust2, structure2, tabicl_adapt, transfer2
 
 
 class TestR32(unittest.TestCase):
@@ -31,6 +31,18 @@ class TestR32(unittest.TestCase):
 
     def test_transfer_and_structure_batch(self):
         transfer2.smoke()
+
+    def test_bayesian_stumps_and_latent_gp(self):
+        bayes2.smoke()
+
+    def test_robust_objective_batch(self):
+        robust2.smoke()
+
+    def test_hybrid_spatial_batch(self):
+        hybrids2.smoke()
+
+    def test_vector_basis_frame_and_bootstrap(self):
+        structure2.smoke()
 
     def test_tabicl_purged_inner_split(self):
         h=np.arange(300); a,v=tabicl_adapt.split(h,h)

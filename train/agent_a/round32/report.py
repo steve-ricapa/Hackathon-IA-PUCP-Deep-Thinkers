@@ -53,6 +53,11 @@ CONTINUATION = {
     'operators2': {k: (k+'-new', k+'-base') for k in ('E09','E10','K10','E15','E13','E12')},
     'tabicl_adapt': {'G09': ('adapted','frozen')},
     'transfer2': {k: (k+'-new',k+'-base') for k in ('I03','I12','F04','F05','D10','H10')},
+    'bayes2': {'D01': ('D01-hard','D01-trees'), 'D02': ('D02-soft','D01-hard'), 'J10': ('J10-learned','J10-shared'),
+               **{k: (k+'-new',k+'-base') for k in ('J06','F03','F09')}},
+    'robust2': {k: (k+'-new',k+'-base') for k in ('I01','I11','F13','I07','F12','I05','I06')},
+    'hybrids2': {k: (k+'-new',k+'-base') for k in ('C12','C13','K09','K07','K05','K04','E11','E04')},
+    'structure2': {k: (k+'-new',k+'-base') for k in ('H05','H07','H08','J09','K01','K03','F14','J08')},
 }
 FIELDS = ('id','configuration','state','panel','control','score','rmse_rh','rmse_t','rmse_u','rmse_v',
           'delta_control','delta_r28','seconds','decision')
@@ -126,10 +131,17 @@ if __name__=='__main__':
         'G10':('BLOCKED_LICENSE','Uso de competición no comercial explícito; producto no acreditado'),
         'G11':('BLOCKED_LICENSE','Licencia de pesos no comercial, producto pendiente'),
         'G12':('BLOCKED_PROVENANCE','Configuración pública MERRA-2, no se acredita ausencia de auxiliares'),
+        'G14':('BLOCKED_PROVENANCE','TTM r2, TimesFM 2.5 y MOMENT Small: no se acredita inventario geotemporal exacto para el uso autorizado'),
+        'G15':('BLOCKED_LICENSE','SwinIR-S real DIV2K: licencia del código acreditada; sin permiso o hash específico del peso en el release examinado'),
+        'K06':('BLOCKED_LICENSE','Ningún backbone físico previsto DPOT/MPP/Poseidon supera el gate de código/pesos'),
     }
     for id_, (gate, reason) in checkpoints.items():
         queue['overrides'].setdefault(id_,{}).update(state='BLOCKED',conformity=gate,reason=reason,
-                                                   next='Solo reabrir con evidencia verificable')
+                                                    next='Solo reabrir con evidencia verificable')
+    if (ROOT/'tabicl_adapt.json').exists() and (ROOT/'operators2.json').exists():
+        queue['overrides'].setdefault('K02',{}).update(state='BLOCKED',novelty='PARTIAL_OVERLAP',conformity='PASS',
+            reason='No cumple la condición del catálogo: DeepONet y TabICL no muestran señal ni complementariedad verificable',
+            next='Solo reabrir si alguno de los componentes muestra señal o una ablación previa demuestra complementariedad')
     resumed = {id_ for arms in CONTINUATION.values() for id_ in arms}
     for id_, name, state, _, ctrl, score, *tail in result:
         if id_=='CONTROL': continue
