@@ -137,6 +137,12 @@ Cada ID es una ronda o familia auditada; no representa el número de ajustes ind
 - **Factorial masa, 191 h**, sin repetir M00 ni CFD. Escala de ladera y escenarios de temperatura/nubosidad/α auditados con el binario 4.0.0. Estabilidad automática **+0,00001690**, banco nuboso condicionado **+0,00003695** pero sólo **+0,00000479** vs C50 condicionado; α fijo condicionado y el híbrido de cinco brazos pierden. Fase exacta por episodio sólo **+0,00010348** en oráculo. El modelo regional supera el reloj pareado pero no el control R28.
 - **Mejor:** contracción del ciclo medio, **0,553317599** vs **0,553176197** en 79 h E1 (104 h de OOF E0 purgado; RH/T fijos), **+0,000141403**, **0,115 %** de SSE gruesa 9 km, **0,302 %** del margen local a 0,60. No se abrieron C0–C2 ni C3. [Informe](train/agent_a/round34/PROGRESS.md) · [reproducción](train/agent_a/round34/REPLAY.md) · [fuentes](train/agent_a/round34/REFERENCES.md). Clon sin Y: 24 campos sintéticos exactos y recarga R34 con D/P y bancos privados; R28 autónomo sigue bloqueado.
 
+### R35: transiciones direccionales y viento absoluto a 9 km
+
+- **Cerrado sin promoción.** E0/E1 (191 h): R28 **0,549517**; oráculo dirección exacta a 9 km **0,614822**, pero el vector perfecto sólo en giros coherentes vespertinos **0,556949**. Hodógrafa E1: AP **0,674** vs reloj **0,571**, Brier **0,1254** vs **0,1436**; a 21 UTC sólo seis positivos, sin ventaja sobre GFS actual. Predecir ocurrencia no equivale a recuperar el campo.
+- Mejor experto sector/rapidez: E1 **0,528659**, frente a su regresión local **0,524043**, selector oráculo **0,534423** y R28 **0,553176**. 36 ajustes CPU multitarea/control no resolvieron la brecha. El ridge convencional mezclado con peso OOF **2,858 %** alcanza **0,553323687** (+0,000147490), **0,136 %** de SSE gruesa recuperada y **0,315 %** del margen E1 a 0,60. Sin reapertura C0–C2; R17 histórico no cambia.
+- `low8` de R10 regenerado exactamente en ambos cortes tempranos; dentro de su kernel, añadir similitud de probabilidades OOF de giro/sector no produjo ganancia estable. [Informe](train/agent_a/round35/PROGRESS.md) · [Reproducción](train/agent_a/round35/REPLAY.md). Inferencia del experimento recargada sin `Y` con D/P y bancos privados, no certificación R28 autónoma (siguen faltando R8/R3 en clon).
+
 ### Reproducción de Steve
 
 Ejecutar desde la raíz con el entorno, código local y artefactos ya verificados. Sustituir `python` por el intérprete del entorno. Los paths `roundXX/` de las tablas son relativos a `train/agent_a/`; reportes y punteros se guardan en el archivo experimental local de cada ronda. Un comando histórico no autoriza entrenar, consultar test o lanzar un envío.
@@ -207,6 +213,7 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 | Steve | R32 G09: adaptación TabICLv2 | Fine-tuning causal de la cabeza latente contra el checkpoint congelado y ridge en soporte común. | Descartado | 2026-11-30 | [R32](train/agent_a/round32/PROGRESS.md). |
 | Steve | R33 WindNinja/Windmapper | ¿Aporta el flujo consistente en masa información residual no incluida en R28, en particular a 9 km? Aislar primero orientación, bordes y forzamiento. | Cerrado sin promoción | 2026-11-30 | [Informe R33](train/agent_a/round33/PROGRESS.md): masa/CFD verificados; no hay ventaja incremental suficiente frente a controles pareados. |
 | Steve | R34: dinámica térmica, fase y circulación regional | ¿Las respuestas factoriales de WindNinja o una fase armónica explícita recuperan SSE gruesa residual de R28 más allá de controles de reloj y relieve? | Cerrado sin promoción | 2026-11-30 | [Informe R34](train/agent_a/round34/PROGRESS.md): ganancia causal pequeña; no se reabren cortes C. |
+| Steve | R35: transiciones direccionales y viento absoluto a 9 km | ¿Las probabilidades de giro y sector aprendidas desde GFS causal mejoran la reconstrucción gruesa frente a regresión con las mismas entradas? | Cerrado sin promoción | 2026-11-30 | [Informe R35](train/agent_a/round35/PROGRESS.md): mejor detección, sin beneficio de reconstrucción frente a R28. |
 
 ## Índice de papers
 
