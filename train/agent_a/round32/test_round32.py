@@ -13,6 +13,8 @@ from .matched import pairs
 from .meta import posterior
 from .transport import sample, es
 from .humidity import features
+from .controlled import Dynamics, windows
+from .geodesic import weights
 
 
 class TestR32(unittest.TestCase):
@@ -79,6 +81,18 @@ class TestR32(unittest.TestCase):
         x=np.arange(32.).reshape(8,1,1,4); h=np.array([1,2,3,4,13,22,37,39]); static={'wrf_lats':np.array([-8.]),'wrf_lons':np.array([-78.])}
         with patch('train.agent_a.round32.humidity.bilinear',side_effect=lambda z,_:z):
             np.testing.assert_allclose(features(x,h,static)[:5],features(x[:5],h[:5],static))
+
+    def test_trajectory_does_not_use_future_and_handles_gaps(self):
+        x=np.arange(10*16,dtype=float).reshape(10,16); h=np.r_[np.arange(5),np.arange(8,13)]
+        a,b=windows(x,h,[0,5]); self.assertEqual(b[1,-1],4)
+        c,d=windows(x[:6],h[:6],[0,5]); np.testing.assert_array_equal(a,c); np.testing.assert_array_equal(b,d)
+        for mode in (False,True):
+            out=Dynamics(mode)(torch.tensor(a,dtype=torch.float32),torch.tensor(b,dtype=torch.float32))
+            self.assertTrue(torch.isfinite(out).all()); self.assertEqual(tuple(out.shape),(2,4))
+
+    def test_geodesic_rows_preserve_flat_constants(self):
+        dem=np.zeros((4,5)); a,b=[weights(dem,(9,9),terrain) for terrain in (False,True)]
+        np.testing.assert_allclose(a.sum(1),1); np.testing.assert_allclose(a,b)
 
 
 if __name__=='__main__':

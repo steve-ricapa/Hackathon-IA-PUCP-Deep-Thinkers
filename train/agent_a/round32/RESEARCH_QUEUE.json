@@ -825,6 +825,82 @@
       "seconds": 7.357,
       "reason": "No supera R28",
       "next": "Sin escalamiento con este diseño"
+    },
+    "C07": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "topo",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "raw",
+      "score": 0.548192529,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.442192821,
+        1.26837022
+      ],
+      "delta": -0.001324069,
+      "seconds": 2.711,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "E14": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "continuous/blend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "discrete/blend",
+      "score": 0.547550392,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.443501707,
+        1.272711842
+      ],
+      "delta": -0.001966206,
+      "seconds": 3.212,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "I04": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "pcgrad/blend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "erm/blend",
+      "score": 0.544605665,
+      "rmse": [
+        7.234151268,
+        0.793310411,
+        1.450981784,
+        1.274041676
+      ],
+      "delta": -0.004910934,
+      "seconds": 1.897,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "F01": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "predictive/blend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "pc8/blend",
+      "score": 0.547545357,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.443946775,
+        1.272406891
+      ],
+      "delta": -0.001971241,
+      "seconds": 2.985,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
     }
   }
 }

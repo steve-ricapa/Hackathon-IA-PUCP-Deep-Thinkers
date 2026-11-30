@@ -84,3 +84,57 @@ Comparar forzamientos T y RH/e arrastrados desde GFS de hace 1 h por paso semi-l
 `nonstationary`: en E0/E1, Gibbs **0,548215** vs KRR8 **0,548065**; hoja lineal **0,547979** vs ridge8 **0,547815** y árbol de hoja constante **0,547125**; diccionario **0,547834** vs EOF8 **0,547815**. Las tres ganancias pareadas son inferiores a +0,002 y ninguna mezcla alcanza R28. Ejecutar `nonstationary` antes de `report`.
 
 A las 04:02:05 −05: **20 min 24 s** transcurridos, **399 min 36 s** del horizonte solicitado. Cola: 24 IDs predictivos rechazados, 6 diagnósticos verificados en su alcance, 11 bloqueos, 2 duplicados y 99 pendientes. **24 pruebas** dirigidas pasaron. La mejor mezcla nueva del panel común es el control de anclaje vapor/T **0,549087** (−0,000430); el brazo físico **0,549062** (−0,000455). No comparable directamente con el score histórico de C0–C2.
+
+### C07: accesibilidad geodésica
+
+Usar grafo de 8 vecinos del DEM agregado a 9 km, coste de arco `d × (1 + |Δz|/500m)` y peso de influencia `exp(−distancia/18km)`, normalizado por destino. Comparar exactamente el mismo operador sin penalizar desnivel y sin alisamiento. GFS alineado es el forzamiento; no inventar DEM fuera del dominio WRF. No equivale al resolvente C01: la distribución se construye con caminos mínimos, no con difusión. Probar predicción residual local de U/V con la misma capacidad; solo escala si la contribución geométrica gana al control y a R28.
+
+`geodesic`: terreno **0,548193**, crudo **0,548144**, plano **0,548126**, R28 **0,549517**. +0,000049 contra el mejor control local; no escala. Ejecutar `geodesic` antes de `report`.
+
+### Próximos experimentos no ejecutados
+
+La cola no está agotada. Priorizar C06 (conectividad entre valles, no otra distancia de coste mínimo), F01 (predecir embeddings, sin reconstrucción de entradas), I04 (interferencia de gradientes entre canales) y G07 (solo tras acreditar una ruta oficial CUDA reproducible y resolver elegibilidad). No rehacer los contrastes negativos con solo otro hiperparámetro. Los demás IDs `PENDING` no se consideran auditados ni descartados.
+
+### E14: trayectoria controlada con huecos
+
+Para cada hora, tomar hasta ocho observaciones GFS disponibles, incluyendo presente, PCA16 ajustada por prefijo, y tiempo UTC transcurrido. Contrastar una transición discreta `Δs=f(s, Δp, Δh)` contra integración Euler de `ds/dt=f(s, Δp/Δh, Δh)` en dos subpasos; mismos parámetros e información. Las horas faltantes no se interpolan con datos posteriores a la consulta; la trayectoria lineal entre observaciones ya conocidas no certifica el estado meteorológico entre ellas. Tiempo acotado a 12 h como descriptor efectivo. Objetivo: 4 PCs de error grueso U/V respecto a offset. Semilla 32, 15 épocas, E0/E1 y mezcla fija 25 %.
+
+`controlled`: continuo **0,547550** vs discreto **0,547645** (directo **0,488512** vs **0,489461**). No se justifica escalar esta discretización. Ejecutar `controlled` antes de `report`.
+
+### Mejores mezclas y comparación pareada
+
+| Diseño E0/E1 | Score | ΔR28 |
+|---|---:|---:|
+| Vapor/T, anclaje sin transporte (control nuevo) | 0,549087 | −0,000430 |
+| C11 vapor/T, transporte | 0,549062 | −0,000455 |
+| RH/T sin transporte (control nuevo) | 0,548982 | −0,000535 |
+| C02 RH/T, transporte | 0,548969 | −0,000548 |
+| K11 soporte | 0,548476 | −0,001041 |
+
+El anclaje vapor/T gana 12/24 ventanas 24 h, 4/9 de 72 h y 2/4 semanas. RMSE **7,15254 / 0,78626 / 1,43329 / 1,26425**. El transporte vapor/T gana 11/24, 4/9 y 1/4; RMSE **7,14872 / 0,78678 / 1,43329 / 1,26425**. Los minutos orientativos no son el tiempo de ajuste; la columna `seconds` en la cola indica el tiempo de la tanda del candidato o del ajuste cuando está instrumentado. No se suman renglones que comparten tanda.
+
+### I04: conflictos de gradiente entre variables
+
+Comparar ERM y PCGrad en la misma MLP de cuatro cabezas; 4 PCs por canal ajustadas en prefijo y residual grueso a 9 km. El promedio y la cirugía calculan los mismos cuatro gradientes de tronco por lote; modificar solo el tronco compartido. Medir frecuencia de producto escalar negativo. Los pesos de la pérdida quedan iguales; no es otro ajuste de pesos de canales. Semilla 32 y 16 épocas, E0/E1.
+
+`gradient`: conflicto en **33,9/31,3 %** de pares ordenados de canales durante ajuste PCGrad en E0/E1; mezclas **0,544606** PCGrad y **0,544605** ERM. El conflicto de gradientes no implicó una mejora del score al proyectarlos. Ejecutar `gradient` antes de `report`.
+
+### F01: representación predictiva lineal (precursor de JEPA)
+
+Usar pares de GFS separados +3 h exclusivamente dentro del prefijo. Seleccionar direcciones de entrada predictivas de embeddings PC de GFS posterior, por SVD de covarianza cruzada de PC blanqueadas y contracción regularizada. Predecir WRF desde la proyección de GFS causal a 8 dimensiones; contrastar contra las primeras 8 PCs y una permutación por día del objetivo auxiliar que conserve fase diurna aproximada. No llamar JEPA neuronal al piloto lineal. El GFS posterior del bloque de evaluación es inaccesible como predictor.
+
+`predictive`: proyección predictiva **0,547545** vs PCA **0,547756** y permutación a igual hora UTC **0,546953**. El objetivo genuino supera su control permutado, no PCA ordinaria ni R28. La implementación usa escalado PC y truncamiento SVD, no regularizador adicional ni JEPA neuronal.
+
+### Reproducción de la tanda completa
+
+Con la misma definición PowerShell de `$run` de arriba (reemplaza la lista anterior):
+
+```powershell
+foreach ($m in 'shift','seasonal','terrain','stats','neural','hybrid','graph','matched','meta','humidity','transport','nonstationary','geodesic','controlled','gradient','predictive','report') {
+  .\.venv\Scripts\python.exe -B -u -c $run "train.agent_a.round32.$m"
+}
+```
+
+### Estado de esta entrega
+
+A las 04:08:33 −05: **26 min 52 s** transcurridos, **393 min 08 s** restantes del horizonte pedido. Se registran **142 IDs**: **28** contrastes predictivos rechazados en sus diseños concretos, **6** diagnósticos verificados, **11** bloqueos, **2** duplicados y **95** pendientes. **26 pruebas** dirigidas pasaron. Ningún entrenamiento queda corriendo. Es una entrega parcial: no se agotó el presupuesto ni la cola, no se alcanzó 0,60 y no se certificó R28 autónomo. No se puntuaron candidatos en C0–C2 ni se abrieron C3, test o leaderboard. Git solo en `deep-thinkers/pruebas_steve`.

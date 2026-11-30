@@ -20,6 +20,10 @@ ARMS = {
     'transport': {'C02': ('rh-shift','rh-anchor'), 'C11': ('vap-shift','vap-anchor')},
     'nonstationary': {'D04': ('gibbs8/blend','krr8/blend'), 'D13': ('local/blend','ridge8/blend'),
                       'H06': ('sparse/blend','ridge8/blend')},
+    'geodesic': {'C07': ('topo','raw')},
+    'controlled': {'E14': ('continuous/blend','discrete/blend')},
+    'gradient': {'I04': ('pcgrad/blend','erm/blend')},
+    'predictive': {'F01': ('predictive/blend','pc8/blend')},
 }
 FIELDS = ('id','configuration','state','panel','control','score','rmse_rh','rmse_t','rmse_u','rmse_v',
           'delta_control','delta_r28','seconds','decision')

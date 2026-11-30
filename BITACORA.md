@@ -108,6 +108,9 @@ Cada ID es una ronda o familia auditada; no representa el número de ajustes ind
 - RH/T: corrección OOF E0→E1 con estado presente y contraste de 24 h **0,552704** vs media **0,552538**, pero por debajo de R28 **0,553176**. No constituye señal suficiente para cambiar el control.
 - Transporte semilagrangiano: vapor/T **0,549062** vs anclaje vapor/T **0,549087** y R28 **0,549517** en E0/E1. El transporte de una hora tampoco ayuda en RH/T; no es una prueba de advección-difusión completa.
 - Kernel Gibbs, hojas lineales y diccionario disperso dieron incrementos pareados inferiores a **+0,0002** en sus mezclas y no superaron R28. La cola sigue abierta; no hubo comparación nueva en C0–C2.
+- Geodésico DEM **0,548193** vs anclaje crudo **0,548144** y grafo plano **0,548126**; sin ventaja suficiente ni promoción.
+- Trayectoria controlada de 8 estados GFS: continuo **0,547550** vs transición discreta **0,547645** en mezcla. La dinámica ni el grafo se probaron en C0–C2.
+- PCGrad no mejoró ERM de manera relevante (**0,544606** vs **0,544605**); la representación predictiva lineal superó su permutación, no PCA (**0,547545** vs **0,547756**). [Protocolo y cola pendiente](train/agent_a/round32/PROGRESS.md).
 
 ### Reproducción de Steve
 
