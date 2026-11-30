@@ -1,0 +1,19 @@
+# Conformidad R32
+
+Solo train oficial y estáticos oficiales. Se reutiliza el lector acotado de R27 y se recortan arrays de los pilotos antes de C0. R28 es un comparador local con cachés verificadas, no una ruta autónoma. Los diagnósticos posteriores, si se autorizan por el diseño congelado, nunca ajustan transformaciones ni seleccionan candidatos. No C3, test, GFS futuro, pseudoetiquetas ni WRF de evaluación como predictor. CPU para primera iteración. Sin descargas de datos, inferencia remota o modificación de `train/shared`.
+
+## Checkpoints
+
+Estado inicial: no pasan a ejecución sin confirmar licencia de código/pesos, linaje específico, contaminación y entorno. R31 verificó bases §7.a/7.d, pero no texto específico de Kaggle: resultados locales no implicarían elegibilidad. Poseidon conserva el bloqueo de licencia completa de código; ClimaX conserva el bloqueo de procedencia/variables. Los bloqueos pendientes no son resultados de rendimiento.
+
+| ID | Evidencia documental | Decisión inicial |
+|---|---|---|
+| G01 | `hzk17/DPOT@2adec1cf9a55942f1456aa7463cd7ade908398d0`, ficha Apache-2.0 y `model_Ti.pth` **90.475.962 B**; menciona PDEBench/PDEArena. La consulta a la API de licencia del repositorio no devolvió licencia. | No descargar hasta acreditar código y correspondencia receta/pesos. |
+| G03 | `PolymathicAI/multiple_physics_pretraining`: código MIT y pesos Ti/S/B/L enlazados en Drive. | Falta verificar licencia y hash por archivo de pesos; no descargar datasets. |
+| G04 | Endpoint de licencia GitHub devuelve 404, coherente con R31. | BLOCKED_LICENSE; no inferencia. |
+| G05 | `nvidia/Kumo-Tabular@c5893d418e162b9f841ae179dc767afefff73831`, `openmdw-1.1`. | No se verificó ruta local Turing; no forzar kernels. |
+| G06 | `Layer6/TabDPT` ficha Apache-2.0. | Pendiente inventario de preentrenamiento real, no ejecutar sin trazabilidad. |
+| G07 | Índice oficial ofrece Torch 2.10.0 CUDA 12.6 para Windows CPython 3.12. | Cambio de evidencia respecto a R31: existe wheel. No implica que el stack oficial completo sea compatible. |
+| G10 | Licencia EXAONE 1.2-NC autoriza competición no comercial, con límites para producto, salida y distribución. | Bloqueado para esta línea hasta verificar carácter no comercial y uso posterior. |
+| G11 | Google TabFM 1.0.0 ficha describe corpus sintético, código Apache-2.0 y pesos con licencia no comercial propia. | BLOCKED_LICENSE para producto sin revisión adicional. |
+| G12 | Prithvi WxC downscaling publica `config.yaml` con `type: merra2`. | BLOCKED_PROVENANCE; no pesos, climatologías ni auxiliares. |

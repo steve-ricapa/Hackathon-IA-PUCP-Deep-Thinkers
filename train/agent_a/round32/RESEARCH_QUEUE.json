@@ -1,0 +1,594 @@
+{
+  "defaults": {
+    "priority": "MEDIUM",
+    "novelty": null,
+    "conformity": null,
+    "state": "PENDING",
+    "estimated_minutes": null,
+    "seconds": null,
+    "control": null,
+    "configuration": null,
+    "score": null,
+    "rmse": null,
+    "delta": null,
+    "reason": null,
+    "next": "Auditar G0/G1 antes de implementar"
+  },
+  "families": {
+    "A": {
+      "A01": "Transferencia",
+      "A02": "Emparejamiento",
+      "A03": "Descomposición",
+      "A04": "Densidad relativa",
+      "A05": "Soporte efectivo",
+      "A06": "Espectro predictivo",
+      "A07": "Extrapolación",
+      "A08": "Estabilidad de módulos",
+      "A09": "Extremos",
+      "A10": "Dispersión condicional"
+    },
+    "B": {
+      "B01": "Coeficientes variables",
+      "B02": "Altura solar",
+      "B03": "Estación y relieve",
+      "B04": "Operador con tendencia",
+      "B05": "Estacionariedad parcial",
+      "B06": "Jerarquías temporales",
+      "B07": "Clima condicional",
+      "B08": "Amplitud diurna",
+      "B09": "Coordenada meteorológica",
+      "B10": "Coeficientes funcionales",
+      "B11": "GP de coeficientes variables",
+      "B12": "Extrapolación acotada"
+    },
+    "C": {
+      "C01": "Elíptico anisotrópico",
+      "C02": "Advección difusión",
+      "C03": "Hodge",
+      "C04": "Vorticidad/divergencia",
+      "C05": "Transporte en grafo",
+      "C06": "Corredores",
+      "C07": "Geodésica",
+      "C08": "Sombra orográfica",
+      "C09": "Sky view",
+      "C10": "Red térmica",
+      "C11": "Transporte vapor/T",
+      "C12": "Relajación",
+      "C13": "FEM reducido",
+      "C14": "Green condicionado",
+      "C15": "Balance débil"
+    },
+    "D": {
+      "D01": "BART",
+      "D02": "Soft BART",
+      "D03": "MARS",
+      "D04": "GP no estacionario",
+      "D05": "Coregionalización",
+      "D06": "Convolución de procesos",
+      "D07": "RFM",
+      "D08": "Sparse group lasso",
+      "D09": "ARD",
+      "D10": "Contracción jerárquica",
+      "D11": "Regresión funcional",
+      "D12": "Aditivo funcional",
+      "D13": "Hojas lineales",
+      "D14": "Regresión distribucional",
+      "D15": "Error en variables"
+    },
+    "E": {
+      "E01": "DeepONet",
+      "E02": "DeepONet multivariable",
+      "E03": "Bases dinámicas",
+      "E04": "GNOT",
+      "E05": "GNO bipartito",
+      "E06": "Mensajes multiescala",
+      "E07": "Cross-attention",
+      "E08": "Perceiver IO",
+      "E09": "Filtros dinámicos",
+      "E10": "Hypernetwork",
+      "E11": "Tensor train",
+      "E12": "Koopman con lifting",
+      "E13": "SSM",
+      "E14": "Neural CDE",
+      "E15": "INR"
+    },
+    "F": {
+      "F01": "JEPA",
+      "F02": "VICReg temporal",
+      "F03": "Contraste privilegiado",
+      "F04": "Destilar Jacobianos",
+      "F05": "Alinear vistas",
+      "F06": "Modelo inverso",
+      "F07": "Ciclo débil",
+      "F08": "Contrastes espaciales",
+      "F09": "Contrastes meteorológicos",
+      "F10": "Masked targets",
+      "F11": "Momentos condicionales",
+      "F12": "Igualar covarianza",
+      "F13": "Regularizar Jacobiano",
+      "F14": "Gradientes implícitos",
+      "F15": "Metaaprendizaje temporal"
+    },
+    "G": {
+      "G01": "DPOT Tiny",
+      "G02": "DPOT Small",
+      "G03": "MPP",
+      "G04": "Poseidon T",
+      "G05": "Kumo",
+      "G06": "TabDPT",
+      "G07": "Mitra v2",
+      "G08": "LimiX",
+      "G09": "TabICL adaptado",
+      "G10": "EXAONE",
+      "G11": "TabFM",
+      "G12": "Prithvi WxC",
+      "G13": "ClimaX",
+      "G14": "FM temporal",
+      "G15": "FM superresolución"
+    },
+    "H": {
+      "H01": "FEM adaptativo",
+      "H02": "Triangulación adaptativa",
+      "H03": "Laplaciano topográfico",
+      "H04": "Lifting wavelets",
+      "H05": "Curvelets/shearlets",
+      "H06": "Diccionario disperso",
+      "H07": "Diccionario jerárquico",
+      "H08": "Bases vectoriales",
+      "H09": "Bases por terreno",
+      "H10": "Rango bajo más disperso"
+    },
+    "I": {
+      "I01": "DRO transporte",
+      "I02": "Group DRO",
+      "I03": "Gradiente entre ambientes",
+      "I04": "PCGrad",
+      "I05": "Pareto",
+      "I06": "Gradientes por escala",
+      "I07": "Sensibilidad espectral",
+      "I08": "Curvatura funcional",
+      "I09": "SAM",
+      "I10": "SWA",
+      "I11": "Perturbaciones físicas",
+      "I12": "Curriculum"
+    },
+    "J": {
+      "J01": "MDN",
+      "J02": "Flujo normalizante condicional",
+      "J03": "Difusión latente",
+      "J04": "Flow matching",
+      "J05": "CVAE",
+      "J06": "Prior amortizado",
+      "J07": "Incertidumbre epistémica",
+      "J08": "Promedio bayesiano",
+      "J09": "Bootstrap condicionado",
+      "J10": "GP latente"
+    },
+    "K": {
+      "K01": "DeepONet bayesiano",
+      "K02": "DeepONet tabular",
+      "K03": "Elíptico BART",
+      "K04": "GNO espectral",
+      "K05": "Estacional vectorial",
+      "K06": "FM físico y cabeza funcional",
+      "K07": "Parámetros físicos",
+      "K08": "Red térmica y vapor",
+      "K09": "Transporte y memoria",
+      "K10": "Operadores acoplados",
+      "K11": "Interpolación/extrapolación",
+      "K12": "Identificabilidad parcial"
+    }
+  },
+  "overrides": {
+    "A01": {
+      "priority": "HIGH",
+      "novelty": "PARTIAL_OVERLAP",
+      "reason": "Descriptivo; no candidato",
+      "conformity": "PASS",
+      "state": "VERIFIED",
+      "estimated_minutes": 5,
+      "configuration": "shift",
+      "control": null,
+      "score": null,
+      "rmse": null,
+      "delta": null,
+      "seconds": 2.449,
+      "next": "Diagnóstico de sensibilidad, no ajuste"
+    },
+    "A02": {
+      "priority": "HIGH",
+      "novelty": "NOVEL",
+      "conformity": "PASS",
+      "state": "VERIFIED",
+      "estimated_minutes": 5,
+      "configuration": "shift",
+      "control": null,
+      "score": null,
+      "rmse": null,
+      "delta": null,
+      "seconds": 2.449,
+      "reason": "Descriptivo; no candidato",
+      "next": "Diagnóstico de sensibilidad, no ajuste"
+    },
+    "A03": {
+      "priority": "HIGH",
+      "novelty": "NOVEL",
+      "conformity": "PASS",
+      "state": "VERIFIED",
+      "estimated_minutes": 5,
+      "configuration": "shift",
+      "control": null,
+      "score": null,
+      "rmse": null,
+      "delta": null,
+      "seconds": 2.449,
+      "reason": "Descriptivo; no candidato",
+      "next": "Diagnóstico de sensibilidad, no ajuste"
+    },
+    "A05": {
+      "priority": "HIGH",
+      "novelty": "PARTIAL_OVERLAP",
+      "conformity": "PASS",
+      "state": "VERIFIED",
+      "estimated_minutes": 5,
+      "configuration": "shift",
+      "control": null,
+      "score": null,
+      "rmse": null,
+      "delta": null,
+      "seconds": 2.449,
+      "reason": "Descriptivo; no candidato",
+      "next": "Diagnóstico de sensibilidad, no ajuste"
+    },
+    "A06": {
+      "priority": "HIGH",
+      "novelty": "PARTIAL_OVERLAP",
+      "reason": "Descriptivo; no candidato",
+      "conformity": "PASS",
+      "state": "VERIFIED",
+      "estimated_minutes": 5,
+      "configuration": "shift",
+      "control": null,
+      "score": null,
+      "rmse": null,
+      "delta": null,
+      "seconds": 2.449,
+      "next": "Diagnóstico de sensibilidad, no ajuste"
+    },
+    "B01": {
+      "priority": "HIGH",
+      "novelty": "NOVEL",
+      "conformity": "PASS",
+      "state": "REJECTED",
+      "estimated_minutes": 5,
+      "configuration": "solar-interaction/blend",
+      "control": "fixed/blend",
+      "score": 0.548141646,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.440628431,
+        1.270014796
+      ],
+      "delta": -0.001374952,
+      "seconds": 5.07,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "B02": {
+      "priority": "HIGH",
+      "novelty": "PARTIAL_OVERLAP",
+      "reason": "No supera R28",
+      "conformity": "PASS",
+      "state": "REJECTED",
+      "estimated_minutes": 5,
+      "configuration": "solar-interaction/blend",
+      "control": "solar-additive/blend",
+      "score": 0.548141646,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.440628431,
+        1.270014796
+      ],
+      "delta": -0.001374952,
+      "seconds": 5.07,
+      "next": "Sin escalamiento con este diseño"
+    },
+    "B04": {
+      "priority": "HIGH",
+      "novelty": "NOVEL",
+      "conformity": "PASS",
+      "state": "REJECTED",
+      "estimated_minutes": 5,
+      "configuration": "trend-interaction/blend",
+      "control": "trend-additive/blend",
+      "score": 0.546424382,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.447255672,
+        1.279187687
+      ],
+      "delta": -0.003092216,
+      "seconds": 5.07,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "B08": {
+      "priority": "HIGH",
+      "novelty": "PARTIAL_OVERLAP",
+      "conformity": "PASS",
+      "state": "REJECTED",
+      "estimated_minutes": 5,
+      "configuration": "diurnal-interaction/blend",
+      "control": "diurnal-additive/blend",
+      "score": 0.546822692,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.447485896,
+        1.275682149
+      ],
+      "delta": -0.002693907,
+      "seconds": 5.07,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "D05": {
+      "novelty": "PARTIAL_OVERLAP",
+      "reason": "R13b separable; solo interesa suma no separable"
+    },
+    "F07": {
+      "novelty": "DUPLICATE",
+      "state": "DUPLICATE",
+      "reason": "La formulación débil propuesta coincide con F06"
+    },
+    "G02": {
+      "priority": "LOW",
+      "novelty": "DUPLICATE",
+      "state": "DUPLICATE",
+      "reason": "Tamaño del mismo mecanismo G01; no cribado independiente"
+    },
+    "G04": {
+      "conformity": "BLOCKED_LICENSE",
+      "state": "BLOCKED",
+      "reason": "Sin licencia integral de código verificada en R31"
+    },
+    "G08": {
+      "conformity": "BLOCKED_PROVENANCE",
+      "state": "BLOCKED",
+      "reason": "R31 no acreditó linaje y entorno del checkpoint exacto"
+    },
+    "G13": {
+      "conformity": "BLOCKED_PROVENANCE",
+      "state": "BLOCKED",
+      "reason": "Linaje y variables de checkpoint no acreditados en R31; arquitectura desde cero es otra línea"
+    },
+    "H08": {
+      "novelty": "PARTIAL_OVERLAP",
+      "reason": "EOF conjunto de R27 ya aprende bases vectoriales; solo diseño geométrico restringido es nuevo"
+    },
+    "I10": {
+      "novelty": "PARTIAL_OVERLAP",
+      "reason": "EMA histórico no es idéntico a SWA; requiere control EMA, no solo última iteración"
+    },
+    "J08": {
+      "novelty": "PARTIAL_OVERLAP",
+      "reason": "R23 con pesos convexos; solo diferente con integración posterior demostrable"
+    },
+    "J09": {
+      "novelty": "PARTIAL_OVERLAP",
+      "reason": "R24 remuestreo por bloques; no repetir sin inferencia condicionada verificable"
+    },
+    "C01": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "terrain-elliptic",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "uniform-elliptic",
+      "score": 0.547076687,
+      "rmse": [
+        7.189095456,
+        0.785641435,
+        1.443080528,
+        1.271028978
+      ],
+      "delta": -0.002439911,
+      "seconds": 10.978,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "C08": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "solar-shadow",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "solar-clear",
+      "score": 0.543237276,
+      "rmse": [
+        7.234526259,
+        0.827911151,
+        1.433290967,
+        1.264254075
+      ],
+      "delta": -0.006279323,
+      "seconds": 10.978,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "H03": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "terrain-16",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "uniform-16",
+      "score": 0.547336608,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.445898006,
+        1.272628745
+      ],
+      "delta": -0.00217999,
+      "seconds": 10.978,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "D07": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "rfm4/blend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "krr4/blend",
+      "score": 0.54769597,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.44400631,
+        1.271102799
+      ],
+      "delta": -0.001820629,
+      "seconds": 0.299,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "D15": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "sensitivity4/blend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "ridge4/blend",
+      "score": 0.547489321,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.445083459,
+        1.271988596
+      ],
+      "delta": -0.002027277,
+      "seconds": 0.001,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "F06": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "cycle4/blend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "ridge4/blend",
+      "score": 0.547500661,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.444973039,
+        1.27197999
+      ],
+      "delta": -0.002015937,
+      "seconds": 0.006,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "E01": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "trunk/blend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "free/blend",
+      "score": 0.547226505,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.44636546,
+        1.2731837
+      ],
+      "delta": -0.002290094,
+      "seconds": 1.868,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "I02": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "dro/blend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "free/blend",
+      "score": 0.546966186,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.448751992,
+        1.273496797
+      ],
+      "delta": -0.002550412,
+      "seconds": 1.884,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "J01": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "mdn/blend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "mixture-mse/blend",
+      "score": 0.547315716,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.446292248,
+        1.272495831
+      ],
+      "delta": -0.002200883,
+      "seconds": 1.614,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "C03": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "potential16/blend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "scalar16/blend",
+      "score": 0.547010487,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.447682578,
+        1.273960636
+      ],
+      "delta": -0.002506111,
+      "seconds": 4.145,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    },
+    "K11": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "support/blend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "krr/blend",
+      "score": 0.54847585,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.439516812,
+        1.268090734
+      ],
+      "delta": -0.001040748,
+      "seconds": 4.145,
+      "reason": "No supera R28",
+      "next": "Sin escalamiento con este diseño"
+    }
+  }
+}

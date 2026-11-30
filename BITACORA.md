@@ -100,6 +100,11 @@ Cada ID es una ronda o familia auditada; no representa el número de ajustes ind
 - **Chronos-2-Synth:** con auxiliares obtenidos solo de ventanas GFS causales, mezcla E0/E1 **0,546766** vs extrapolación lineal **0,546767** y R28 **0,549517**. No pasa a C0–C2.
 - **Cierre:** TabPFN v2 mezcla absoluta E0/E1 **0,546050** y residual OOF E1 **0,552776**, ambas debajo de R28. El control de proximidad con climatología y escalas comunes reduce, pero no elimina, la desventaja de los ejemplos remotos; el prefijo completo sigue ganando. Recarga R7-B sin WRF evaluado, error máximo **3,052×10⁻⁵**; no certifica el DAG completo. Ninguna promoción ni nuevo resultado comparable en C0–C2. [Bloqueos de modelos públicos y reproducción](train/agent_a/round31/PROGRESS.md).
 
+### R32: cambio condicional y operadores transferibles
+
+- Primera iteración, sin promoción. Con 79 horas por ambiente, E0→E1 **0,467129** vs P0→E1 **0,430598** en la matriz ridge de igual n. En parejas por GFS y hora UTC, el residual medio RH regional cambió **−2,20 pp** entre P0 y E1; el caliper retuvo todos esos pares y discrimina poco. No identifica la causa ni el error irreducible.
+- Mejor mezcla nueva E0/E1: puerta por soporte K11 **0,548476**, KRR **0,548459**, R28 **0,549517**. Solar variable, operadores elípticos, bases vectoriales/terreno, sombra, RFM, ciclo inverso, trunk, DRO y MDN no superaron R28. Ningún candidato puntuado en C0–C2. [Resultados, controles y reproducción](train/agent_a/round32/PROGRESS.md).
+
 ### Reproducción de Steve
 
 Ejecutar desde la raíz con el entorno, código local y artefactos ya verificados. Sustituir `python` por el intérprete del entorno. Los paths `roundXX/` de las tablas son relativos a `train/agent_a/`; reportes y punteros se guardan en el archivo experimental local de cada ronda. Un comando histórico no autoriza entrenar, consultar test o lanzar un envío.
@@ -150,6 +155,7 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 | Steve | R30-AUDIT: procedencia y contexto GFS | Separar validez, publicación y ciclo; aislar después futuro emitido, memoria causal y grilla completa. | Auditoría cerrada; factorial no ejecutado | 2026-11-30 | Sin permiso escrito ni linaje por fila. R28 desde cero pendiente. |
 | Steve | R30-CAUSAL: historial, rejilla y tres horizontes | Carhuancho et al.; aislar el efecto de historia y cobertura con control directo de igual capacidad y agregación causal. | Cerrado sin promoción | 2026-11-30 | Solo F=0; la agregación mejora su control interno pero no R28. Prioridad: certificación limpia. |
 | Steve | R31: reproducibilidad y transferencia temporal | Separar cantidad de historial y cercanía; contrastar particiones supervisadas y checkpoints públicos en regresión gruesa U/V. | Cerrado sin promoción | 2026-11-30 | R7-B certificado como componente en entorno histórico; R28 integral no. Ninguna mezcla mejora al control temprano. [Informe](train/agent_a/round31/PROGRESS.md). |
+| Steve | R32: cambio condicional y operadores transferibles | Emparejar GFS entre ambientes y contrastar coeficientes solares/temporales, geometría de terreno y modelos pequeños contra controles cronológicos. | En investigación | 2026-11-30 | [Cola y protocolo](train/agent_a/round32/PROGRESS.md). |
 
 ## Índice de papers
 
