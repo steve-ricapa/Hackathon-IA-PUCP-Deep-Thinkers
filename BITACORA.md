@@ -125,6 +125,12 @@ Cada ID es una ronda o familia auditada; no representa el número de ajustes ind
 - Ventana 10:18, híbridos y estructura: los 16 contrastes de reducción de operadores, marcos y modelos combinados quedaron por debajo de R28. El bootstrap condicionado **0,548058** apenas mejora **0,548054** sin condición; no se escala. [Resultados](train/agent_a/round32/PROGRESS.md).
 - Ventana 10:18, cribado completo de la cola registrada: 55 pilotos y cuatro bloqueos (G14/G15/K02/K06), 0 pendientes. C05 mejor nuevo **0,549093** vs R28 **0,549517**, 2/4 semanas; los 55 quedan debajo de R28 en E0/E1. No se alcanzó 0,60 ni se certificó R28 autónomo; no hubo evaluación nueva en C0–C2. [Métricas, verificación y límites](train/agent_a/round32/PROGRESS.md).
 
+### R33: WindNinja / Windmapper y complementariedad a 9 km
+
+- **Sin promoción.** La versión oficial 4.0.0 de WindNinja procesó DEM de 3 km y viento espacial GFS: **0,376612847** en 191 h E0/E1, vs GFS bilineal **0,373658745** y R28 **0,549516598** (RH/T fijos). El piloto DEM real/plano separa el efecto del relieve del remuestreo. Biblioteca de 12 direcciones con interpolación vectorial: discrepancia U/V **0,14547/0,10998 m/s** vs masa directa. El operador afín de 12 modos no la supera. NinjaFOAM completó cuatro direcciones a malla interna nominal 1,5 km (77–122 s por corrida; sin topografía nueva); no se escaló.
+- **Contraste cronológico:** E0 purgado (104 h OOF) → E1 (79 h). El mejor híbrido exploratorio obtuvo **0,553325142** vs R28 **0,553176197**, sólo **+0,00000878** frente a relieve sencillo; reduce U y empeora V. Al añadir WindNinja directo, la junta a 9 km pasa de **0,553270974** a **0,553087340**. Sin transferencia independiente ni ganancia gruesa que justifique C0–C2. Quedan **0,046675** puntos a 0,60 en E1.
+- **Reproducción:** [informe](train/agent_a/round33/PROGRESS.md), [comandos](train/agent_a/round33/INSTALL.md) y [referencias](train/agent_a/round33/REFERENCES.md). Piloto y biblioteca idénticos desde clon limpio sin WRF ni cachés de R28; el evaluador pareado conserva dependencias históricas. R28 autónomo sigue sin certificar. Sin C3/test/leaderboard/submissions ni difusión de campos o binarios.
+
 ### Reproducción de Steve
 
 Ejecutar desde la raíz con el entorno, código local y artefactos ya verificados. Sustituir `python` por el intérprete del entorno. Los paths `roundXX/` de las tablas son relativos a `train/agent_a/`; reportes y punteros se guardan en el archivo experimental local de cada ronda. Un comando histórico no autoriza entrenar, consultar test o lanzar un envío.
@@ -193,6 +199,7 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 | Steve | R32 nueva ventana: híbridos y operadores espaciales | Contrastar relajación de U/V, parámetros físicos, memoria de transporte, operadores espectrales, tensor train y tokens separados. | Descartado | 2026-11-30 | [R32](train/agent_a/round32/PROGRESS.md). |
 | Steve | R32 nueva ventana: estructura, incertidumbre y selección interna | Contrastar marcos direccionales, diccionarios jerárquicos, bases vectoriales, ramas bayesianas y ajuste implícito. | Descartado | 2026-11-30 | [R32](train/agent_a/round32/PROGRESS.md). |
 | Steve | R32 G09: adaptación TabICLv2 | Fine-tuning causal de la cabeza latente contra el checkpoint congelado y ridge en soporte común. | Descartado | 2026-11-30 | [R32](train/agent_a/round32/PROGRESS.md). |
+| Steve | R33 WindNinja/Windmapper | ¿Aporta el flujo consistente en masa información residual no incluida en R28, en particular a 9 km? Aislar primero orientación, bordes y forzamiento. | Cerrado sin promoción | 2026-11-30 | [Informe R33](train/agent_a/round33/PROGRESS.md): masa/CFD verificados; no hay ventaja incremental suficiente frente a controles pareados. |
 
 ## Índice de papers
 
