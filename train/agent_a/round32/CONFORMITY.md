@@ -13,7 +13,7 @@ Estado inicial: no pasan a ejecución sin confirmar licencia de código/pesos, l
 | G04 | Endpoint de licencia GitHub devuelve 404, coherente con R31. | BLOCKED_LICENSE; no inferencia. |
 | G05 | `nvidia/Kumo-Tabular@c5893d418e162b9f841ae179dc767afefff73831`, `openmdw-1.1`. | No se verificó ruta local Turing; no forzar kernels. |
 | G06 | `Layer6/TabDPT` ficha Apache-2.0. | Pendiente inventario de preentrenamiento real, no ejecutar sin trazabilidad. |
-| G07 | Índice oficial ofrece Torch 2.10.0 CUDA 12.6 para Windows CPython 3.12. | Cambio de evidencia respecto a R31: existe wheel. No implica que el stack oficial completo sea compatible. |
+| G07 | Índice oficial ofrece Torch 2.10.0 CUDA 12.6 para Windows CPython 3.12. Wheel CPU `2.10.0+cpu` instalado en destino privado, importado con éxito; SDPA sintético `(1,2,3,4)` pasó. La receta oficial de `mitra-finetune` pide CUDA y su runner importa AutoGluon y TabArena. | Cambio de evidencia respecto a R31: existe un wheel y funciona SDPA en CPU. Eso no es smoke de Mitra ni resuelve CUDA, el stack completo o elegibilidad; no se cargaron pesos. |
 | G10 | Licencia EXAONE 1.2-NC autoriza competición no comercial, con límites para producto, salida y distribución. | Bloqueado para esta línea hasta verificar carácter no comercial y uso posterior. |
 | G11 | Google TabFM 1.0.0 ficha describe corpus sintético, código Apache-2.0 y pesos con licencia no comercial propia. | BLOCKED_LICENSE para producto sin revisión adicional. |
 | G12 | Prithvi WxC downscaling publica `config.yaml` con `type: merra2`. | BLOCKED_PROVENANCE; no pesos, climatologías ni auxiliares. |

@@ -104,6 +104,10 @@ Cada ID es una ronda o familia auditada; no representa el número de ajustes ind
 
 - Primera iteración, sin promoción. Con 79 horas por ambiente, E0→E1 **0,467129** vs P0→E1 **0,430598** en la matriz ridge de igual n. En parejas por GFS y hora UTC, el residual medio RH regional cambió **−2,20 pp** entre P0 y E1; el caliper retuvo todos esos pares y discrimina poco. No identifica la causa ni el error irreducible.
 - Mejor mezcla nueva E0/E1: puerta por soporte K11 **0,548476**, KRR **0,548459**, R28 **0,549517**. Solar variable, operadores elípticos, bases vectoriales/terreno, sombra, RFM, ciclo inverso, trunk, DRO y MDN no superaron R28. Ningún candidato puntuado en C0–C2. [Resultados, controles y reproducción](train/agent_a/round32/PROGRESS.md).
+- Seguimiento: emparejamiento recíproco estricto P0→E1 **−1,63 pp RH** (13 pares), comparable en magnitud con E0→E0 **−1,58 pp**, sin identificación de ruptura temporal. Grafo bipartito aprendido **0,546897** vs bilineal **0,546878** en mezcla; contracción meta forward **0,546113** vs centro cero **0,546406**. No se escalaron esos diseños.
+- RH/T: corrección OOF E0→E1 con estado presente y contraste de 24 h **0,552704** vs media **0,552538**, pero por debajo de R28 **0,553176**. No constituye señal suficiente para cambiar el control.
+- Transporte semilagrangiano: vapor/T **0,549062** vs anclaje vapor/T **0,549087** y R28 **0,549517** en E0/E1. El transporte de una hora tampoco ayuda en RH/T; no es una prueba de advección-difusión completa.
+- Kernel Gibbs, hojas lineales y diccionario disperso dieron incrementos pareados inferiores a **+0,0002** en sus mezclas y no superaron R28. La cola sigue abierta; no hubo comparación nueva en C0–C2.
 
 ### Reproducción de Steve
 

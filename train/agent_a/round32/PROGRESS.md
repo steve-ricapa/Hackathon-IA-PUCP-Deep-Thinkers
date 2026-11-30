@@ -32,6 +32,18 @@ Inicio registrado: 2026-11-30 03:41:41 −05; horizonte solicitado 10:41:41; no 
 - E/I/J: trunk **0,547227** vs decoder libre **0,547291**; Group DRO **0,546966** vs ERM **0,547291**; MDN **0,547316** vs misma media con MSE **0,547222**. No superar R28 no descarta operadores más expresivos. El primer intento neural falló por tipo de índices del grupo; corregido y repetido.
 - K11: mejor mezcla nueva **0,548476**, **−0,001041** vs R28, cerca de KRR **0,548459**; directo pierde frente a mezcla constante de ridge/KRR. Sin escala por esta señal. Ningún candidato nuevo puntuado en C0–C2.
 
+## Tercera tanda: geometría de mensajes y sensibilidad temporal
+
+- E05: usar 4 nodos GFS que encierran cada celda gruesa WRF (9 km); comparar mezcla bilineal de encodings contra redistribución acotada de las cuatro masas bilineales, condicionada por relieve, desplazamiento y estado local. Mismos mensajes, cabeza y muestras; control usa logits solo como factor común que se cancela. Agregar compensación local sobre climatología y GFS, cuatro variables, mezcla 25 % fija. Es un grafo reducido, no GNOT ni U-Net.
+- A02 sensibilidad X01: comparar pares recíprocos, caliper mediano y comparación dentro del mismo ambiente con igual separación mínima. Resumir tamaños efectivos por donante y semanas; si el contraste desaparece con soporte estricto, no concluir cambio condicional robusto. Diagnóstico no altera la puerta predictiva.
+- F15: aprender un centro de contracción ridge usando únicamente errores de episodios forward internos. Comparar contra centro cero y contra un centro aprendido por ERM en los mismos bloques fuente; para los tres, la adaptación final usa el mismo prefijo completo. Representación fijada en el primer tercio del prefijo, purge de 24 horas, cuatro modos de salida. No adaptación con WRF de evaluación.
+
+### Resultados de la tercera tanda
+
+- X01: caliper más estricto **0,845** retiene **20/79** pares P0→E1 (14,3 donantes efectivos por multiplicidad); diferencia media RH **−1,66 pp**. Con reciprocidad, quedan **13** y **−1,63 pp**. Pero E0→E0 da **−1,58 pp** con reciprocidad y E0→E1 **−0,65 pp**. La diferencia de P0→E1 resiste el caliper, no distingue variación intra-ambiente de una ruptura entre ambientes. Los donantes efectivos no son episodios independientes.
+- E05: grafo aprendido/directo **0,502194** vs pesos fijos **0,501817**; mezclas **0,546897** vs **0,546878**. El incremento de atención es menor de +0,002 incluso frente al control de arquitectura. RMSE mezcla **7,1662 / 0,7862 / 1,4457 / 1,2719**, 191 h; no escala.
+- F15: centro meta **0,546113** en mezcla vs centro cero **0,546406**, centro ERM **0,546395**. La versión pequeña y su representación temprana no muestran señal para ampliar.
+
 ### Reproducción local
 
 Con las fuentes y cachés del workspace histórico. Los módulos escriben arrays de SSE y diagnósticos solo en `.private/experiments/round32`; `report` genera agregados publicables. No se puede ejecutar el linaje R28 desde un clon limpio de esta rama.
@@ -39,8 +51,36 @@ Con las fuentes y cachés del workspace histórico. Los módulos escriben arrays
 ```powershell
 $env:OPENBLAS_NUM_THREADS='2'
 $run='import sys,runpy; from pathlib import Path; sys.path.append(str(Path(sys.base_prefix)/"Lib"/"site-packages")); runpy.run_module(sys.argv.pop(1),run_name="__main__")'
-foreach ($m in 'shift','seasonal','terrain','stats','neural','hybrid','report') {
+foreach ($m in 'shift','seasonal','terrain','stats','neural','hybrid','graph','matched','meta','report') {
   .\.venv\Scripts\python.exe -B -u -c $run "train.agent_a.round32.$m"
 }
 .\.venv\Scripts\python.exe -B -c $run unittest -q train.agent_a.round32.test_round32
 ```
+
+`RESULTS.csv` es generado y queda local: la regla del repositorio ignora CSV; no se forzó su publicación. Los agregados del piloto también se conservan en la cola versionada.
+
+### Punto de control de continuidad
+
+A las 03:57:30 −05 habían pasado **15 min 49 s**, quedaban **404 min 11 s** del horizonte solicitado. Cola: **142 IDs**, con **17** entradas de pilotos rechazados, **6** diagnósticos verificados en su alcance, **11** bloqueos, **2** duplicados y **106** pendientes. Esto no constituye agotamiento de la cola ni cierre. Nueva prueba de clon limpio del commit `243b107`: falla antes de abrir datos con `ModuleNotFoundError: No module named 'train.agent_a.round8'`. El remoto autorizado solo anuncia `main` y `pruebas_steve`; ninguna referencia adicional localizada contiene el módulo. Pasaron **22** pruebas dirigidas (R32/R31/R28). Mitra: smoke solo del wheel Torch aislado, no del modelo.
+
+### Tanda RH (B07/B09)
+
+La señal científica más clara fue cambio descriptivo de RH. Probar corrección RH/T solo en E1, estimada sobre residuo OOF E0 purgado 24 h. Contrastar media constante, hora solar aditiva, y estado presente/contraste causal de 24 h. El bloque temprano E0 no tiene OOF R28 anterior y no puntúa aquí. Contracción y mezcla 25 % fijas; ni presión ni humedad específica. Un candidato de este único corte no cumple la puerta E0/E1 por sí solo.
+
+`humidity`: E1, R28 **0,553176**, media **0,552538**, solar **0,552594**, estado actual **0,552644**, estado más contraste 24 h **0,552704**. Condicionar el ajuste reduce el daño frente a sumar una media OOF, pero no recupera la oportunidad de RH respecto a dejar R28 intacto. Reproducir con el mismo `$run` y `train.agent_a.round32.humidity` antes de `report`.
+
+### Tanda transporte (C02/C11)
+
+Comparar forzamientos T y RH/e arrastrados desde GFS de hace 1 h por paso semi-lagrangiano de viento presente, recortado al dominio, con la misma historia sin desplazamiento. Mezclar con anclaje contemporáneo y calibrar la corrección local con ridge común. Comparar el mismo transporte en RH/T frente a presión parcial de vapor/T; no se modelan fuentes de vapor ni la presión total. Falta causal anterior: usar el campo presente, ya disponible. Validar E0/E1, mezcla 25 % contra R28.
+
+`transport`: E0/E1 RH arrastrado **0,548969** vs anclaje **0,548982**; vapor arrastrado **0,549062** vs anclaje **0,549087**. El vapor fue mejor que RH en este ajuste, pero la advección empeoró ambos controles y ninguna mezcla supera **0,549517**. No se incluyó difusión explícita ni se falsó todo modelo de transporte. En reproducción correr `humidity` y `transport` antes de `report`.
+
+### Tanda estadística no estacionaria (D04/D13/H06)
+
+- D04: kernel Gibbs PSD con largo isotrópico por fila dependiente de un escalar (velocidad media GFS, cuartiles del prefijo). Comparar `ℓ=1` con `ℓ=0,75/1,25`, misma regularización. Es un predictor de media tipo GP con ruido fijo, no posterior calibrado.
+- D13: hojas de árbol somero supervisado con regresión lineal contraída hacia el modelo global, comparadas con ridge global y árbol de hojas constantes en igual espacio. Sin optimizar profundidad.
+- H06: diccionario de ocho patrones U/V con activaciones L1 y ridge en códigos, contra EOF8+ridge con idénticos inputs. Las activaciones de evaluación se predicen, no se ajustan con WRF de evaluación.
+
+`nonstationary`: en E0/E1, Gibbs **0,548215** vs KRR8 **0,548065**; hoja lineal **0,547979** vs ridge8 **0,547815** y árbol de hoja constante **0,547125**; diccionario **0,547834** vs EOF8 **0,547815**. Las tres ganancias pareadas son inferiores a +0,002 y ninguna mezcla alcanza R28. Ejecutar `nonstationary` antes de `report`.
+
+A las 04:02:05 −05: **20 min 24 s** transcurridos, **399 min 36 s** del horizonte solicitado. Cola: 24 IDs predictivos rechazados, 6 diagnósticos verificados en su alcance, 11 bloqueos, 2 duplicados y 99 pendientes. **24 pruebas** dirigidas pasaron. La mejor mezcla nueva del panel común es el control de anclaje vapor/T **0,549087** (−0,000430); el brazo físico **0,549062** (−0,000455). No comparable directamente con el score histórico de C0–C2.

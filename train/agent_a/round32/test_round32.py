@@ -1,11 +1,18 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
+import torch
 
 from .seasonal import solar_angles, operator
 from .shift import decomposition, match
 from .stats import cycle, sensitivity, rfm
 from .terrain import horizons, laplacian
+from .graph import Transport
+from .matched import pairs
+from .meta import posterior
+from .transport import sample, es
+from .humidity import features
 
 
 class TestR32(unittest.TestCase):
@@ -40,6 +47,38 @@ class TestR32(unittest.TestCase):
         r=np.random.default_rng(32); x=r.normal(size=(40,5)); y=r.normal(size=(40,2)); q=x[:7]; s=x[:,:2]
         for f in (lambda a: rfm(x,y,a,True),lambda a: operator(x,y,a,s,np.ones((len(a),2)),True)):
             np.testing.assert_allclose(f(q)[:1],f(q[:1]),atol=1e-12)
+
+    def test_graph_gate_initial_control_and_finite_output(self):
+        w=np.full((3,4),.25); delta=np.zeros((3,4,2)); loc=np.zeros((3,3))
+        a=Transport(w,delta,loc,False); b=Transport(w,delta,loc,True)
+        with torch.no_grad():
+            a.gate.weight.zero_(); a.gate.bias.zero_(); b.load_state_dict(a.state_dict())
+            x=torch.rand(2,3,4,4); clock=torch.rand(2,3)
+            out=b(x,clock)
+            self.assertEqual(tuple(out.shape),(2,3,4))
+            self.assertTrue(torch.isfinite(out).all())
+            torch.testing.assert_close(a(x,clock),out)
+            torch.testing.assert_close(out[:1],b(x[:1],clock[:1]))
+
+    def test_matching_blocks_donors_under_24h(self):
+        j,d,_=pairs(np.array([[0.],[1.]]),np.array([[0.]]),np.array([48,24]),np.array([48]),24)
+        np.testing.assert_array_equal(j,[1]); np.testing.assert_allclose(d,[1])
+
+    def test_meta_prior_transport_identity(self):
+        r=np.random.default_rng(32); x=r.normal(size=(40,5)); y=r.normal(size=(40,2)); q=x[:8]; b=r.normal(size=(5,2))
+        pred,push=posterior(x,y,q)
+        centered_prediction,_=posterior(x,y-(x-x.mean(0))@b,q)
+        np.testing.assert_allclose(pred+push@b,centered_prediction+(q-x.mean(0))@b,atol=1e-12)
+
+    def test_flow_moves_east_and_cannot_wrap(self):
+        z=np.broadcast_to(np.arange(5,dtype=float)[None,:,None],(4,5,1)); w=np.zeros((4,5,2)); w[...,0]=1
+        np.testing.assert_allclose(sample(z,w,3600,3600)[0,:,0],[0,0,1,2,3])
+        self.assertAlmostEqual(es(273.15),6.112)
+
+    def test_causal_humidity_features_are_prefix_invariant(self):
+        x=np.arange(32.).reshape(8,1,1,4); h=np.array([1,2,3,4,13,22,37,39]); static={'wrf_lats':np.array([-8.]),'wrf_lons':np.array([-78.])}
+        with patch('train.agent_a.round32.humidity.bilinear',side_effect=lambda z,_:z):
+            np.testing.assert_allclose(features(x,h,static)[:5],features(x[:5],h[:5],static))
 
 
 if __name__=='__main__':
