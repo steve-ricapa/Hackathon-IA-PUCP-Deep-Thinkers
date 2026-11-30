@@ -138,3 +138,45 @@ foreach ($m in 'shift','seasonal','terrain','stats','neural','hybrid','graph','m
 ### Estado de esta entrega
 
 A las 04:08:33 −05: **26 min 52 s** transcurridos, **393 min 08 s** restantes del horizonte pedido. Se registran **142 IDs**: **28** contrastes predictivos rechazados en sus diseños concretos, **6** diagnósticos verificados, **11** bloqueos, **2** duplicados y **95** pendientes. **26 pruebas** dirigidas pasaron. Ningún entrenamiento queda corriendo. Es una entrega parcial: no se agotó el presupuesto ni la cola, no se alcanzó 0,60 y no se certificó R28 autónomo. No se puntuaron candidatos en C0–C2 ni se abrieron C3, test o leaderboard. Git solo en `deep-thinkers/pruebas_steve`.
+
+## Reanudación desde `034dca0`: bloque 1
+
+Preflight 04:14:17 −05, 6 h 27 min 24 s hasta el horizonte de pared original; se conserva el corte de trabajos largos 10:11:41. Sin repetir brazos terminados. E0/E1, purga 24 h, CPU, mezcla fija 25 %, mismos píxeles y puerta original. G0/G1: diseños nuevos con solapamientos acotados, solo DEM/GFS actuales o causales y WRF del prefijo para ajustar; ningún peso externo.
+
+| ID | Mecanismo y control fijados antes del smoke |
+|---|---|
+| B03 | Pendiente temporal de la respuesta local T/RH multiplicada por relieve relativo a 9 km, frente a la misma pendiente uniforme. Ambos controlan clima horario y las mismas entradas actuales; a diferencia de B01/B02, se comparte espacialmente la modificación de sensibilidad al relieve, no se deja libre por modo. |
+| B06 | Dos operadores de medio prefijo con desviaciones contraídas hacia el global; inferir con centro más la mitad del contraste reciente–antiguo. Control global con iguales entradas y shrinkage. R31 comparó subconjuntos de historia, no extrapolación de la respuesta con partial pooling. |
+| C04 | Ridge vectorial con pérdida de divergencia/vorticidad reconstruidas sobre grilla 9 km, sin truncar Hodge. Frente a ridge de igual penalización de coeficientes. Pérdida auxiliar por sí sola se cancela en OLS no restringido; con ridge cambia la contracción según modo. |
+| C06 | Cuencas de descenso discreto DEM; elegir cuenca vecina por mínimo collado relativo a ambos fondos. Usar la diferencia de forzamiento GFS respecto al vecino como una vista regional. Control con vecino por centroides dentro de las mismas fronteras y control ancla. No es C07 (no modifica una métrica de caminos mínimos). |
+| D05 | Suma de un kernel lineal con independencia U/V y un RBF con matriz de coregionalización estimada en prefijo. Control misma suma con identidad. R13b es separable; esta suma no lo es cuando se estiman autovalores distintos. Es un predictor de media, no cobertura calibrada. |
+
+Smoke antes de datos: probar capacidad de distinguir campos vectoriales, conectividad de dos cuencas sintéticas, independencia de lotes y reducción del modelo acoplado al control bajo identidad. Falsación predictiva: sin incremento frente al control pareado y R28, no promover; sin estabilidad de cortes y semanas, no concluir transferibilidad.
+
+Resultados 04:25:21–04:25:33: B03 **0,548836** vs **0,548846**; B06 **0,547479** vs **0,547974**; C04 **0,547957** vs **0,547974**; C06 **0,548275** vs **0,548224** (ancla **0,548144**, 25 cuencas discretas); D05 **0,548314** vs **0,548311**. Ninguno supera R28 **0,549517** ni gana más de una semana. El primer smoke se detuvo antes de datos por redondeo de 5,55e−17; quedó corregida la tolerancia absoluta. B03 modula la contracción de la interacción por relieve, no mide una sensibilidad física. Comando: `& .\.venv\Scripts\python.exe -B -u -c $run train.agent_a.round32.continuation`; luego `report` para agregados. Quedan **90 pendientes**.
+
+## Reanudación: bloque 2
+
+Mismos gates y panel. G0/G1: no repetir trunk U/V estático, grafo bipartito ni kernel multivista local R10; sin pesos ni datos externos. Cinco contrastes:
+
+- E02: branch compartido entre cuatro variables frente a cuatro branches separados, con total de pesos aproximadamente pareado y mismos cuatro trunks por canal. Esto cambia la transferencia entre variables, no solo las dimensiones de E01.
+- E03: dos bancos de coordenadas por variable; un gate pequeño condicionado por GFS mezcla bases, contra capacidad equivalente con gate fijo. No es un promedio de modelos R17b: el gate actúa sobre funciones del mismo trunk. Objetivo grueso a 9 km; seis modos efectivos como máximo (tres por banco), semilla 32 y 18 épocas.
+- E06: mensaje regional 18 km por promedio y prolongación comparado con mensaje 9 km local, misma cabeza y ancho. Vecindad agregada después de alinear GFS; no se reestima la atención GFS→WRF de E05.
+- D08: sparse group lasso en proyecciones PCA separadas por RH/T/U/V GFS, frente a ridge con los mismos grupos y a lasso sin término grupal. Dos penalizaciones fijas en unidades de gradiente inicial; objetivo U/V a 9 km.
+- D12: sumas de RBF sobre cada campo completo causal, sin kernels locales, vs RBF conjunto; mismo rango de salida, escalas y regularización. R10 mezcla vistas regionales, no impone aditividad separada por variable en la función de campo completo.
+
+Smoke: contrato de formas, ausencia de interacción por lote, conservación de un campo constante en la agregación regional y verificación numérica del proximal por casos límite. Los candidatos sólo escalan con ventaja pareada y temporalmente estable, no por reducción de pérdida interna.
+
+Resultados 04:27:43–04:28:20: E02 **0,543926** vs **0,544930**; E03 **0,543979** vs **0,543926**; E06 **0,546990** vs **0,546862**; D08 **0,547562** vs **0,547531** (ridge **0,547567**); D12 **0,547430** vs **0,547968**. Ninguno supera R28 ni gana más de una semana. E06 prueba un mensaje de contexto agregado, no atención multiescala completa; E03 modula la combinación de dos bancos, no permite deformar cada base libremente. Quedaron **85 pendientes**. Ejecutar `continuation2` con `$run` y luego `report`.
+
+## Reanudación: bloque 3
+
+G0/G1: cinco diseños distintos, sin reutilizar un brazo descartado como candidato. Mismos cortes, purga, puerta, DEM/GFS oficiales. CPU.
+
+- B11: GP de coeficientes con kernel `Klin·Ktemp` (pendientes dependientes de temperatura GFS actual) frente a `Ktemp` aditivo y a `Klin` de igual escala. La covarianza de pendientes, no la distancia conjunta de Gibbs, cambia la función. Solo media predictiva, sin afirmar incertidumbre calibrada.
+- C09: factor geométrico de cielo `mean_az cos²(horizonte)`; interacción de cielo y noche con anomalías RH/T contemporáneas, frente a interacción con relieve relativo. Ventana y direcciones fijas de C08 pero aquí cuenta el hemisferio y no la oclusión en la dirección solar.
+- H01: elementos bilineales rectangulares, 9×5 nodos; concentrar nudos según marginales de rugosidad DEM, o espaciar uniformemente a dimensión igual. Proyectar el residual WRF de entrenamiento, inferir sus coeficientes por ridge. No son eigenfunciones de Laplaciano ni interpolación de WRF observado en inferencia.
+- K12: proyectar U/V en direcciones de entrada estimadas por covarianza cruzada con los objetivos U/V que son comunes a las dos mitades cronológicas. Usar la media armónica de dos matrices PSD con piso fijo, frente a selección por covarianza agrupada a igual rango y ridge. A06 solo diagnosticaba ángulos; F01 predecía GFS posterior.
+- D03: precursor MARS univariado por dirección, selección forward de bisagras en cuantiles por reducción del gradiente residual, con ridge de conjunto y extrapolación acotada. Control mismos términos y grado sin selección supervisada. Sin interacción ni poda completa; no se interpreta como benchmark de MARS completo.
+
+Resultados 04:29:44–04:29:55: B11 **0,547860** vs **0,548002**; C09 **0,548829** vs **0,548832**; H01 **0,547523** vs **0,547484**; K12 **0,547383** vs **0,548055**; D03 **0,547896** vs **0,547911**. Ninguno supera R28 ni gana más de una semana. C09 conserva magnitud en la interacción: normalizar esa columna por separado habría cancelado casi toda la diferencia entre máscara de cielo y relieve. Ejecutar `continuation3` con `$run` y luego `report`. Quedan **80 pendientes** al final del bloque.

@@ -17,3 +17,7 @@ Estado inicial: no pasan a ejecución sin confirmar licencia de código/pesos, l
 | G10 | Licencia EXAONE 1.2-NC autoriza competición no comercial, con límites para producto, salida y distribución. | Bloqueado para esta línea hasta verificar carácter no comercial y uso posterior. |
 | G11 | Google TabFM 1.0.0 ficha describe corpus sintético, código Apache-2.0 y pesos con licencia no comercial propia. | BLOCKED_LICENSE para producto sin revisión adicional. |
 | G12 | Prithvi WxC downscaling publica `config.yaml` con `type: merra2`. | BLOCKED_PROVENANCE; no pesos, climatologías ni auxiliares. |
+
+Reanudación `034dca0`: B03/B06/C04/C06/D05 y E02/E03/E06/D08/D12 se limitan a E0/E1 con purga 24 h en CPU; las transformaciones se ajustan por prefijo y las características de predicción no leen WRF. Se verifica el hash del prefijo preexistente de R28 hasta C2 para autenticación del control y se restringe el ajuste a E0/E1. G01/G03/G04 permanecen bloqueados; no se descargaron pesos ni se infirió con ellos en esta reanudación.
+
+Mismo preflight para B11/C09/H01/K12/D03. Los mapas de relieve/cielo provienen exclusivamente del DEM oficial y la noche se calcula geométricamente; no representan radiación observada. La selección de bisagras y subespacios solo accede a etiquetas del prefijo purgado.

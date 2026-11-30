@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from train.agent_a.round27.baseline import read
-from .common import ROOT, CUTS
+from .common import ROOT, CUTS, summarize
 
 ARMS = {
     'seasonal': {'B01': ('solar-interaction/blend','fixed/blend'), 'B02': ('solar-interaction/blend','solar-additive/blend'),
@@ -24,6 +24,17 @@ ARMS = {
     'controlled': {'E14': ('continuous/blend','discrete/blend')},
     'gradient': {'I04': ('pcgrad/blend','erm/blend')},
     'predictive': {'F01': ('predictive/blend','pc8/blend')},
+}
+CONTINUATION = {
+    'continuation': {'B03': ('B03-relief','B03-uniform'), 'B06': ('B06-pooling','ridge'),
+                     'C04': ('C04-derivative','ridge'), 'C06': ('C06-saddle','C06-centroid'),
+                     'D05': ('D05-coregional','D05-independent')},
+    'continuation2': {'E02': ('E02-shared','E02-separate'), 'E03': ('E03-dynamic','E02-shared'),
+                      'E06': ('E06-regional','E06-local'), 'D08': ('D08-sparse','D08-lasso'),
+                      'D12': ('D12-additive','D12-joint')},
+    'continuation3': {'B11': ('B11-varying','B11-additive'), 'C09': ('C09-sky','C09-relief'),
+                      'H01': ('H01-adaptive','H01-uniform'), 'K12': ('K12-stable','K12-pooled'),
+                      'D03': ('D03-adaptive','D03-fixed')},
 }
 FIELDS = ('id','configuration','state','panel','control','score','rmse_rh','rmse_t','rmse_u','rmse_v',
           'delta_control','delta_r28','seconds','decision')
@@ -50,6 +61,25 @@ def rows():
                 w=p[n]; score=w['score']
                 yield ('CONTROL',f'{file}:{n}','VERIFIED','E0/E1','r28',
                        *map(lambda v:round(v,9),(score,*w['rmse'],score-base,score-base)),'','Comparador')
+    for file, arms in CONTINUATION.items():
+        path = ROOT/f'{file}.json'
+        if not path.exists():
+            continue
+        z = read(path); p = z['panel']; base = p['r28']['score']
+        for id_, (n,c) in arms.items():
+            w = p[n]; s = w['score']; delta = s-base
+            cuts = [z['rows'][k] for k in CUTS]
+            wins = sum(v > 0 for a in cuts for v in a[n]['episodes']['168'])
+            forward = all(summarize([a[n]['sse']])['score'] > summarize([a['r28']['sse']])['score'] for a in cuts)
+            advance = delta >= .002 and s > p[c]['score'] and forward and wins >= 3
+            reason = 'Pasa puerta temprana; falta verificación' if advance else 'No pasa puerta temprana'
+            yield (id_,n,'PROMISING' if advance else 'REJECTED','E0/E1',c,
+                   *[round(v,9) for v in (s,*w['rmse'],s-p[c]['score'],delta)],
+                   round(sum(z['seconds'][k][n] for k in CUTS),3),reason)
+        for n in sorted(p.keys() - {v[0] for v in arms.values()}):
+            w = p[n]; delta = w['score']-base
+            yield ('CONTROL',f'{file}:{n}','VERIFIED','E0/E1','r28',
+                   *[round(v,9) for v in (w['score'],*w['rmse'],delta,delta)],'','Comparador')
 
 
 if __name__=='__main__':
@@ -73,11 +103,15 @@ if __name__=='__main__':
     for id_, (gate, reason) in checkpoints.items():
         queue['overrides'].setdefault(id_,{}).update(state='BLOCKED',conformity=gate,reason=reason,
                                                    next='Solo reabrir con evidencia verificable')
+    resumed = {id_ for arms in CONTINUATION.values() for id_ in arms}
     for id_, name, state, _, ctrl, score, *tail in result:
         if id_=='CONTROL': continue
         entry=queue['overrides'].setdefault(id_,{})
         entry.setdefault('novelty','PARTIAL_OVERLAP'); entry.setdefault('estimated_minutes',5)
         entry.update(configuration=name,state=state,conformity='PASS',control=ctrl or None,score=score or None,
                      rmse=tail[:4] if score else None,delta=tail[5] if score else None,seconds=tail[6],reason=tail[7],
-                     next='Sin escalamiento con este diseño' if score else 'Diagnóstico de sensibilidad, no ajuste')
+                     next=('Verificar señal' if state=='PROMISING' else 'Sin escalamiento con este diseño')
+                     if score else 'Diagnóstico de sensibilidad, no ajuste')
+        if id_ in resumed:
+            entry['delta_control'] = tail[4]
     path.write_text(json.dumps(queue,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
