@@ -100,6 +100,21 @@ def forecast(d, grid, tr, va, h, names):
     return out
 
 
+def fixed_curves(d, grid, tr, va, h, subsets):
+    """Freeze prefix-only preprocessing across the paired size/proximity arms."""
+    x,y,q,off,qy,qx = design(d,grid,tr,va,h)
+    mu, sd=x.mean(0),x.std(0).clip(.03)
+    x,q=(x-mu)/sd,(q-mu)/sd
+    out={}
+    for name,ids in subsets.items():
+        j=np.searchsorted(tr,ids)
+        np.testing.assert_array_equal(tr[j],ids)
+        z=ridge(x[j],y[j],q)
+        p=off.copy(); p[...,2:]+=Grid.apply(qy,qx,z.reshape(len(va),*grid.shape,2))*S[2:]
+        out[name]=verify_field(grid,p,d.y[va])
+    return out
+
+
 def verify_field(grid,p,y):
     c,f = grid.parts((p[...,2:]-y[...,2:])/S[2:])
     return dict(sse=official(p,y).tolist(), coarse=float(np.square(c).sum()),fine=float(np.square(f).sum()))
@@ -113,7 +128,19 @@ def episodes(new, old, h, start, size):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--audit',action='store_true')
+    parser.add_argument('--fixed-curves',action='store_true')
     args = parser.parse_args()
+    if args.fixed_curves:
+        t=perf_counter(); d=load_prefix(); grid=Grid(d.static,9); rows={}
+        for k in (*EARLY,*DEV):
+            tr,va,_,h,_=setup(d,k); n=len(tr)//2
+            rows[k]=fixed_curves(d,grid,tr,va,h,dict(remote=tr[:n],recent=tr[-n:],full=tr))
+            print(k,{m:round(metric(np.asarray(q['sse']))['score'],6) for m,q in rows[k].items()},flush=True)
+        path=ROOT/'fixed-curves.json'
+        if args.audit: numeric_equal(rows,read(path))
+        else: write(path,rows)
+        print('Fixed preprocessing',round(perf_counter()-t,2),peak_mib(),flush=True)
+        return
     tick=perf_counter(); d=load_prefix(); grid=Grid(d.static,9); base,manifest=baseline(d)
     save=ROOT/'pilot.json'; rows={}; costs={}
     for k in EARLY:

@@ -1,4 +1,4 @@
-"""Offline TabICLv2 pilot with prefix-only bases and matched scalar controls."""
+"""Offline public tabular pilots with prefix-only bases and matched controls."""
 import argparse
 from contextlib import nullcontext
 from time import perf_counter
@@ -9,17 +9,24 @@ from sklearn.decomposition import PCA
 
 from train.agent_a.gpu import gpu_lock
 from train.agent_a.round16.operators import Grid
-from train.agent_a.round27.baseline import load_prefix, sha, write
+from train.agent_a.round27.baseline import load_prefix, read, sha, write
 from train.agent_a.round27.cost import peak_mib
+from train.agent_a.round27.evaluate import numeric_equal
 from train.agent_a.round28.baseline import baseline
 from train.agent_a.round29.evaluate import official, metric
 from .pilot import EARLY, ROOT, S, design, episodes, regress, setup, verify_field
 
 WEIGHT = ROOT/'public'/'tabicl-regressor-v2-20260212.ckpt'
 DIGEST = '0db9cb538f114e79026bf08f45f41ad8dd7ad2de2aaca9a5ca8cd3bd9748ae7a'
+PFN_WEIGHT = ROOT/'public'/'tabpfn-v2-regressor-v2_default.ckpt'
+PFN_DIGEST = '2ab5a07d5c41dfe6db9aa7ae106fc6de898326c2765be66505a07e2868c10736'
 
 
-def predictor(device):
+def predictor(device, name):
+    if name=='tabpfn2':
+        from tabpfn import TabPFNRegressor
+        return TabPFNRegressor(model_path=PFN_WEIGHT, n_estimators=1, device=device,
+                               inference_precision=torch.float32, random_state=31, n_jobs=3)
     from tabicl import TabICLRegressor
     return TabICLRegressor(model_path=WEIGHT,allow_auto_download=False,n_estimators=1,
                            device=device,use_amp=False,use_fa3=False,random_state=31,n_jobs=3)
@@ -49,12 +56,16 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--device',choices=['cpu','cuda'],default='cuda'); ap.add_argument('--smoke',action='store_true')
     ap.add_argument('--residual',action='store_true',help='Frozen E0→E1 OOF pilot')
-    a = ap.parse_args(); assert sha(WEIGHT)==DIGEST
+    ap.add_argument('--model',choices=['tabicl','tabpfn2'],default='tabicl')
+    ap.add_argument('--audit',action='store_true')
+    a = ap.parse_args(); model = a.model
+    weight,digest = (WEIGHT,DIGEST) if model=='tabicl' else (PFN_WEIGHT,PFN_DIGEST)
+    assert sha(weight)==digest
     start=perf_counter(); torch.set_num_threads(3)
     with (gpu_lock() if a.device=='cuda' else nullcontext()):
         if a.device=='cuda': torch.cuda.reset_peak_memory_stats()
         rng=np.random.default_rng(31); x=rng.normal(size=(320,32)); q=rng.normal(size=(8,32))
-        smoke=predictor(a.device).fit(x,x[:,0]+x[:,1]**2)
+        smoke=predictor(a.device,model).fit(x,x[:,0]+x[:,1]**2)
         p, independent=predict(smoke,q); assert p.shape==(8,) and np.isfinite(p).all()
         del smoke
         print('Smoke',independent, 'seconds',round(perf_counter()-start,2),'RSS MiB',peak_mib(),
@@ -76,12 +87,12 @@ def main():
             b=bank[k].base[va-all_va[0]] if k in bank else off
             cm,fine=grid.parts(b[...,2:]); raw=d.y[va]; base=official(b,raw)
             pred['base']=verify_field(grid,b,raw)
-            for name in ('ridge','pls','krr','tabicl'):
+            for name in ('ridge','pls','krr',model):
                 tick=perf_counter(); inv=[]; seconds=[]
-                if name=='tabicl':
+                if name==model:
                     pp=[]
                     for z in yy.T:
-                        t=perf_counter(); v, flag=predict(predictor(a.device).fit(x,z),q); pp.append(v); inv.append(flag); seconds.append(perf_counter()-t)
+                        t=perf_counter(); v, flag=predict(predictor(a.device,model).fit(x,z),q); pp.append(v); inv.append(flag); seconds.append(perf_counter()-t)
                     z=np.column_stack(pp)
                 else: z=regress(name,x,yy,q)
                 field=Grid.apply(qy,qx,yp.inverse_transform(z).reshape(len(va),*grid.shape,2))*S[2:]
@@ -94,9 +105,18 @@ def main():
             rows[k]=pred; print(k,{n:round(metric(np.asarray(r['sse']))['score'],6) for n,r in pred.items() if 'sse' in r},flush=True)
         keys=[k for k in EARLY[1:] if k in rows]
         panel={n:metric(np.concatenate([rows[k][n]['sse'] for k in keys])) for n,r in rows[keys[0]].items() if 'sse' in r}
-        write(ROOT/('tabicl-oof.json' if a.residual else 'tabicl.json'),dict(rows=rows,panel=panel,checkpoint=DIGEST,seed=31,device=a.device,
-                                     r28=m['prefix_sha256'],seconds=perf_counter()-start,rss_mib=peak_mib(),
-                                     cuda_mib=torch.cuda.max_memory_allocated()/2**20 if a.device=='cuda' else 0))
+        path=ROOT/(f'{model}-oof.json' if a.residual else f'{model}.json')
+        doc=dict(rows=rows,panel=panel,checkpoint=digest,seed=31,device=a.device,r28=m['prefix_sha256'])
+        if a.audit:
+            old=read(path)
+            for k,r in rows.items():
+                for name in ('ridge','pls','krr',model):
+                    for field in ('seconds','coefficient_seconds'):
+                        r[name].pop(field); old['rows'][k][name].pop(field)
+            numeric_equal(doc,{k:old[k] for k in doc})
+        else:
+            write(path,dict(**doc,seconds=perf_counter()-start,rss_mib=peak_mib(),
+                            cuda_mib=torch.cuda.max_memory_allocated()/2**20 if a.device=='cuda' else 0))
         print({n:round(r['score'],6) for n,r in panel.items()},flush=True)
 
 
