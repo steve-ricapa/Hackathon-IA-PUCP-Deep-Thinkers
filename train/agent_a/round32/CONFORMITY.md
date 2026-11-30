@@ -21,3 +21,9 @@ Estado inicial: no pasan a ejecución sin confirmar licencia de código/pesos, l
 Reanudación `034dca0`: B03/B06/C04/C06/D05 y E02/E03/E06/D08/D12 se limitan a E0/E1 con purga 24 h en CPU; las transformaciones se ajustan por prefijo y las características de predicción no leen WRF. Se verifica el hash del prefijo preexistente de R28 hasta C2 para autenticación del control y se restringe el ajuste a E0/E1. G01/G03/G04 permanecen bloqueados; no se descargaron pesos ni se infirió con ellos en esta reanudación.
 
 Mismo preflight para B11/C09/H01/K12/D03. Los mapas de relieve/cielo provienen exclusivamente del DEM oficial y la noche se calcula geométricamente; no representan radiación observada. La selección de bisagras y subespacios solo accede a etiquetas del prefijo purgado.
+
+C10/K08/F08/D09/I08 mantienen el preflight. La recurrencia térmica usa GFS presente y estado previo propio, y reinicia en huecos; WRF solo es etiqueta o climatología del prefijo. No se infiere humedad específica ni radiación.
+
+F02/F10/I09/I10/J05: ajustes exclusivamente CPU desde cero. No se ocultan ni usan etiquetas de evaluación en predicción; el posterior cVAE recibe WRF solo en ajuste, el camino de evaluación usa únicamente el prior GFS y 32 muestras antitéticas reproducibles.
+
+A04/A07/A08/A09/A10 son diagnósticos tempranos retrospectivos. Ninguna odds ni etiqueta de evaluación ajusta pesos de predicción. Los campos archivados se leen por hash y las salidas de inferencia quedan privadas.

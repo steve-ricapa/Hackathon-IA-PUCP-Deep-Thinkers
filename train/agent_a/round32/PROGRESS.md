@@ -180,3 +180,43 @@ G0/G1: cinco diseños distintos, sin reutilizar un brazo descartado como candida
 - D03: precursor MARS univariado por dirección, selección forward de bisagras en cuantiles por reducción del gradiente residual, con ridge de conjunto y extrapolación acotada. Control mismos términos y grado sin selección supervisada. Sin interacción ni poda completa; no se interpreta como benchmark de MARS completo.
 
 Resultados 04:29:44–04:29:55: B11 **0,547860** vs **0,548002**; C09 **0,548829** vs **0,548832**; H01 **0,547523** vs **0,547484**; K12 **0,547383** vs **0,548055**; D03 **0,547896** vs **0,547911**. Ninguno supera R28 ni gana más de una semana. C09 conserva magnitud en la interacción: normalizar esa columna por separado habría cancelado casi toda la diferencia entre máscara de cielo y relieve. Ejecutar `continuation3` con `$run` y luego `report`. Quedan **80 pendientes** al final del bloque.
+
+## Reanudación: bloque 4
+
+E0/E1, purga 24 h, CPU y puerta sin cambios. G0/G1: solo fuentes oficiales, sin repetir transporte semilagrangiano ni filtros espaciales estáticos.
+
+- C10: ajustar la respuesta T a un estado GFS causal de relajación de anomalías a 9 km. Comparar transición difusiva acoplada entre celdas contra relajación local idéntica sin flujo espacial. No son conductancias físicas observadas. En huecos no hay reconstrucción: reiniciar con GFS presente.
+- K08: temperatura dinámica C10 fija; presión parcial de vapor estimada con una cabeza estadística con/sin estado térmico retardado. Comparar mismos cuatro predictores, reemplazando ese predictor por T presente. Evaluar media RH reconstruida, no humedad específica.
+- F08: penalizar errores de contraste de viento entre extremos de elevación de una misma franja, no derivadas de vecinos C04. Control con pares de igual tamaño elegidos por coordenada sin relieve y ridge sin contraste. La pérdida combinada altera contracción en modos definidos por el DEM; no usar regiones elegidas por error.
+- D09: evidencia marginal de un modelo bayesiano lineal con cuatro varianzas agrupadas por variable GFS frente a una varianza compartida estimada por la misma regla EM. Comparar además ridge. No es el proximal de D08 ni inferencia de importancia causal.
+- I08: imponer curvatura direccional de una cabeza de bisagras en el borde del soporte por diferencias finitas simétricas sobre el prefijo. Control penalización con la misma traza sobre las bisagras, no otra elección de regularización posterior. No confundir con penalizar variaciones de primer orden D15.
+
+Smoke: invariancia de prefijo y reinicio de estado, preservación de constantes, positividad de varianzas y estabilidad de lotes. Si no supera la puerta temprana, descartar el diseño concreto y seguir.
+
+C10 **0,549508168** vs **0,549504810** (R28 **0,549516598**); K08 **0,549298** vs **0,549300**; F08 **0,547639** vs **0,547629**; D09 **0,547589** vs **0,547567**; I08 **0,546937** vs **0,546821**. El acoplamiento térmico aporta +0,00000336 vs relajación local, no frente a R28. El casi empate no amerita ampliar ni implica identidad física. Ejecutar `continuation4` con `$run` y luego `report`; quedan **75 pendientes**.
+
+## Reanudación: bloque 5
+
+G0/G1: CPU y soporte común E0/E1, purga 24 h; no repetir JEPA lineal ni MDN. Cabeza común sobre 4 EOF por canal + entrada PCA32. Semilla 32, 24 épocas sin elección por score.
+
+- F02: VICReg auxiliar entre dos vistas con máscaras aleatorias de PCs del mismo ejemplo GFS causal; no implantar invariancia entre horas distintas. Control con ambas vistas y misma pérdida supervisada, sin términos de similitud/varianza/covarianza.
+- F10: ocultación estructurada de un canal de etiquetas por ejemplo y penalización pequeña de dispersión de medias en subconjuntos solo mediante la máscara de pérdida (sin usar etiquetas como entradas). Contrastar frente a la misma cabeza con los cuatro canales observados. Es regularización por máscara de gradientes, no una fuente nueva de observaciones.
+- I09: SAM con radio 0,03 vs actualización ordinaria con dos evaluaciones de gradiente por lote. Sin búsquedas de radio.
+- I10: promedio de pesos de las últimas ocho épocas frente a EMA de esas épocas (decaimiento 0,8) y última iteración; mismo entrenamiento, no ensamble de predicciones.
+- J05: cVAE con posterior auxiliar entrenado con WRF histórico y prior diagonal aprendido desde GFS; inferencia media con 32 muestras antitéticas fijas. Control misma cabeza no lineal con latente cero; no usar posterior de evaluación. Contrasta contra regresión determinista, no contra el oráculo de mejor muestra.
+
+F02 **0,545445** vs **0,545528**; F10 **0,544844** vs **0,544682**; I09 **0,544790** vs **0,544682**; I10 **0,544926** vs EMA **0,544932**; J05 **0,545572** vs **0,544682** (Δ pareado +0,000890). Ninguno pasa la puerta. F02 usa vistas causales de la misma hora, no prueba invariancia temporal; J05 solo puntúa la media aproximada y no calibra las muestras. Ejecutar `continuation5` con `$run` y luego `report`; quedan **70 pendientes**.
+
+## Reanudación: bloque 6, diagnósticos sin selección
+
+G0/G1: P0/E0/E1 únicamente; las etiquetas posteriores al ajuste se usan para métricas y descripciones, nunca para inferencia. No repetir A01/A02/A03/A05/A06/X01. Estos cinco contrastes no nominan candidatos.
+
+- A04: clasificador logístico balanceado de dos mitades del prefijo que convierte odds en una razón de densidad proxy. Contrastar con predicción de clase constante y evaluar transferencia a la primera semana E0/E1 contra una semana histórica retenida; no reponderar ajustes ni recalibrar con el bloque de destino.
+- A07: estratificar el score de cuatro etapas R28 verificadas (R3/R8/R10/R17) usando rango robusto de convexidad por coordenada PC del prefijo (no distancia a análogos de A05). Umbrales fijos por cuantiles, declarar tamaño e interpretar solo en la proyección.
+- A08: pendiente transversal de T vs DEM, estimada en cada hora tras controlar T GFS alineada con coeficiente espacial común por hora. Medir transferencia de la pendiente climatológica por hora UTC vs una pendiente global, con estabilidad semanal; no identificar lapse rate vertical físico.
+- A09: estratos prefijados de extremo por velocidad GFS y cambio horario RH GFS; umbral 90 % en prefijo y hoy frente a ayer inmediato exacto, sin seleccionar episodios por error. Contrastar fracción de error por hora frente a estratos no extremos de R28.
+- A10: semivariograma de anomalías WRF regionales en soporte GFS próximo/lejos, pares a igual hora UTC estratificados por lag 24–72/96–168 h, cortes reportados separados. Fijar umbrales en prefijo y contabilizar donantes distintos; estimar sensibilidad semana omitida, no error irreducible.
+
+Resultados 04:38:26–04:38:28. A04: AUC de destino **0,874/0,567** en E0/E1; Brier **0,479/0,700** vs **0,250** constante a 0,5: odds saturadas, no aprovechar como pesos. A07: R28 en 0/1/≥2 PCs fuera del intervalo: E0 **0,5769/0,4991/0,5147** (68/28/16 h); E1 **0,5845/0,5545/0,4764** (29/39/11 h). Es soporte proyectado, no efecto causal. A08: MSE de pendiente transversal T global→horaria **0,668→0,023** y **0,668→0,035** `(K/km)^2`, mejora 4/4 semanas; no es RMSE de T ni lapse rate vertical, pero justifica probar un módulo con control horario. A09: extremo de viento en 10/112 y 1/79 horas, explica **11,7 % / 1,7 %** de SSE U; no domina la pérdida total. A10: dispersión RH de pares cercanos vs lejanos cambia de orden según corte/lag (p. ej. 24–72 h E0 **7,053/11,720 pp²**, E1 **4,311/3,559 pp²**). No estimación de error irreducible.
+
+`continuation4` corrió 04:33:38–04:33:47; `continuation5`, 04:35:41–04:36:04. C10 gana 3/4 semanas, pero la derrota E0 impide pasar la puerta; RMSE **7,134752 / 0,784234 / 1,433291 / 1,264254**. Ejecutar `continuation6` bajo `$run`, y `report`; la tabla maestra sigue local.

@@ -15,7 +15,7 @@ from .transport import sample, es
 from .humidity import features
 from .controlled import Dynamics, windows
 from .geodesic import weights
-from . import continuation, continuation2, continuation3
+from . import continuation, continuation2, continuation3, continuation4, continuation5, continuation6
 
 
 class TestR32(unittest.TestCase):
@@ -27,6 +27,15 @@ class TestR32(unittest.TestCase):
 
     def test_resumed_geometric_and_statistical_smoke(self):
         continuation3.smoke()
+
+    def test_resumed_thermal_and_regularization_smoke(self):
+        continuation4.smoke()
+
+    def test_resumed_auxiliary_and_latent_smoke(self):
+        continuation5.smoke()
+
+    def test_resumed_diagnostic_smoke(self):
+        continuation6.smoke()
 
     def test_solar_geometry(self):
         h=np.array(['2024-03-20T00','2024-03-20T12'],dtype='datetime64[h]').astype(int)

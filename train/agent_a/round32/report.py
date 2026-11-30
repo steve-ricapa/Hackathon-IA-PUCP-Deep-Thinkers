@@ -35,6 +35,11 @@ CONTINUATION = {
     'continuation3': {'B11': ('B11-varying','B11-additive'), 'C09': ('C09-sky','C09-relief'),
                       'H01': ('H01-adaptive','H01-uniform'), 'K12': ('K12-stable','K12-pooled'),
                       'D03': ('D03-adaptive','D03-fixed')},
+    'continuation4': {'C10': ('C10-coupled','C10-local'), 'K08': ('K08-coupled','K08-current'),
+                      'F08': ('F08-terrain','F08-coordinate'), 'D09': ('D09-ARD','D09-common'),
+                      'I08': ('I08-curvature','I08-isotropic')},
+    'continuation5': {'F02': ('vicreg','view'), 'F10': ('mask','double'), 'I09': ('sam','double'),
+                      'I10': ('swa','ema'), 'J05': ('cvae','double')},
 }
 FIELDS = ('id','configuration','state','panel','control','score','rmse_rh','rmse_t','rmse_u','rmse_v',
           'delta_control','delta_r28','seconds','decision')
@@ -46,6 +51,13 @@ def rows():
         yield (id_,'shift','VERIFIED','early-diagnostic','',*(['']*7),round(sh['seconds'],3),'Descriptivo; no candidato')
     ma=read(ROOT/'matched.json')
     yield ('X01','matched','VERIFIED','early-diagnostic','',*(['']*7),round(ma['seconds'],3),'Descriptivo; no candidato')
+    path = ROOT/'continuation6.json'
+    if path.exists():
+        diag = read(path)
+        for id_ in ('A04','A07','A08','A09','A10'):
+            seconds = sum(diag['seconds'][k][id_] for k in CUTS)
+            yield (id_,f'continuation6:{id_}','VERIFIED','E0/E1 diagnostic','',*(['']*7),
+                   round(seconds,3),'Descriptivo; no candidato')
     hu=read(ROOT/'humidity.json'); p=hu['panel']
     for id_,name,control in [('B07','current','solar'),('B09','trailing','current')]:
         s=p[name]['score']; values=(s,*p[name]['rmse'],s-p[control]['score'],s-p['r28']['score'])

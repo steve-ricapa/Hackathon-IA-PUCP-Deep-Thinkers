@@ -64,9 +64,13 @@ def derivative_fit(x, y, q, grid, qy, qx, weight):
     coarse = Grid.apply(np.linalg.inv(a), np.linalg.inv(b), modes) * units
     # Normalize the derivative penalty to match the raw coefficient metric on average.
     op = derivatives(coarse, grid.spacing).reshape(y.shape[1], -1)
+    return output_metric_ridge(x,y,q,op,weight)
+
+
+def output_metric_ridge(x,y,q,op,weight):
     gram = op @ op.T
     e, v = eigh(gram)
-    mass = 1 + weight*np.maximum(e, 0)/e.mean()
+    mass = 1 + weight*np.maximum(e, 0)/max(e.mean(),1e-20)
     xc, yc = x-x.mean(0), y-y.mean(0)
     eig, u = eigh(xc.T@xc)
     rhs = u.T@xc.T@yc@v

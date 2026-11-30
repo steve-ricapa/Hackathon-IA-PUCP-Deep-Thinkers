@@ -113,6 +113,9 @@ Cada ID es una ronda o familia auditada; no representa el número de ajustes ind
 - PCGrad no mejoró ERM de manera relevante (**0,544606** vs **0,544605**); la representación predictiva lineal superó su permutación, no PCA (**0,547545** vs **0,547756**). [Protocolo y cola pendiente](train/agent_a/round32/PROGRESS.md).
 - Reanudación, bloque 1: collados **0,548275** vs centroides **0,548224**; relieve×tiempo, partial pooling, pérdida de divergencia/curl y kernel no separable no superan R28 **0,549517** en E0/E1. [Controles y comando](train/agent_a/round32/PROGRESS.md).
 - Bloques 2–3: el mensaje regional mejora su ablación (**0,546990** vs **0,546862**), no R28. Compartir branches, condicionar bases, lasso grupal, aditividad por campo y cinco contrastes geométrico-estadísticos no pasan la puerta; el mejor candidato entre los 15 diseños nuevos fue relieve×tiempo **0,548836**, que tampoco supera su control uniforme **0,548846**. [Resultados, RMSE y reproducción](train/agent_a/round32/PROGRESS.md).
+- Bloque 4: red térmica acoplada **0,549508168** vs relajación local **0,549504810**, sin ganancia sobre R28 **0,549516598**. Vapor acoplado, contrastes regionales, ARD y curvatura no pasan la puerta. [Controles y reproducción](train/agent_a/round32/PROGRESS.md).
+- Bloque 5: cVAE **0,545572** vs regresión **0,544682**, por debajo de R28. VICReg, máscara, SAM y SWA no pasan la puerta. [Controles y reproducción](train/agent_a/round32/PROGRESS.md).
+- Bloque 6: la pendiente transversal T–DEM condicionada por hora transfiere mejor que una pendiente global en cuatro semanas; es un diagnóstico escalar, no ganancia de score ni un lapse rate físico. Las odds entre ambientes pierden contra probabilidad constante. [Cinco diagnósticos](train/agent_a/round32/PROGRESS.md).
 
 ### Reproducción de Steve
 
@@ -168,6 +171,9 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 | Steve | R32 reanudación: B03/B06/C04/C06/D05 | Aislar estabilidad temporal en relieve, contracción entre periodos, derivadas vectoriales, collados y covarianzas no separables. | Descartado | 2026-11-30 | [Cinco contrastes E0/E1](train/agent_a/round32/PROGRESS.md). |
 | Steve | R32 reanudación: E02/E03/E06/D08/D12 | Aislar transferencia entre canales, bases dinámicas, contexto regional, dispersión grupal y aditividad por campo. | Descartado | 2026-11-30 | [Cinco contrastes E0/E1](train/agent_a/round32/PROGRESS.md). |
 | Steve | R32 reanudación: B11/C09/H01/K12/D03 | Probar pendientes dependientes del estado, cielo visible, elementos adaptados, direcciones estables y bisagras supervisadas. | Descartado | 2026-11-30 | [Cinco contrastes E0/E1](train/agent_a/round32/PROGRESS.md). |
+| Steve | R32 reanudación: C10/K08/F08/D09/I08 | Contrastar estado térmico, vapor acoplado, contrastes regionales, varianzas ARD y curvatura. | Descartado | 2026-11-30 | [Cinco contrastes E0/E1](train/agent_a/round32/PROGRESS.md). |
+| Steve | R32 reanudación: F02/F10/I09/I10/J05 | Contrastar invariancia a vistas, máscaras de objetivos, SAM, promedio de pesos y prior generativo. | Descartado | 2026-11-30 | [Cinco contrastes E0/E1](train/agent_a/round32/PROGRESS.md). |
+| Steve | R32 reanudación: A04/A07/A08/A09/A10 | Diagnosticar razón de densidad, extrapolación, pendiente transversal, extremos y dispersión. | Validado | 2026-11-30 | [Resultados descriptivos; sin promoción](train/agent_a/round32/PROGRESS.md). |
 
 ## Índice de papers
 
