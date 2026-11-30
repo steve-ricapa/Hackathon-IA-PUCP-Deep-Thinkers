@@ -92,6 +92,13 @@ Cada ID es una ronda o familia auditada; no representa el número de ajustes ind
 - [Carhuancho et al. (2025)](https://doi.org/10.1016/j.aiig.2025.100143), sin repetir ConvLSTM U/V de R22. Cuatro celdas exclusivamente causales por validez; 48 ajustes, 15.268 parámetros, calendarios y pasos pareados, semilla 30. La selección P0/E0/E1 eligió corto/reducido agregado **0,483941** vs directo **0,475186** (5/6 semanas), pero su blend E0/E1 perdió **−0,002509** frente a R28. En C0–C2, agregado **0,398578**, directo **0,397571**; 3/6 semanas, peor exclusión **−0,001440**, blend **0,487175** vs **0,494755839**. Ninguna mezcla supera R28; el mapa completo perjudica los tres modos en ambos paneles. Cerrado sin promoción ni más semillas.
 - **Siguiente prioridad:** certificación R28. En clon limpio del commit previo, el replay falla al importar `round8`, antes de abrir datos; faltan también `train/shared`, `round26` y fuente R7-B. Ni sus cachés ni la compatibilidad operativa están certificadas. [Cortes, métricas y comandos](train/agent_a/round30/CAUSAL.md).
 
+### R31: reproducibilidad y transferencia temporal
+
+- **Certificación parcial:** regenerados 18 candidatos R7-B en C0–C2 con código legado verificado por blob; igualdad bit a bit con los campos archivados. El clon limpio sigue fallando en `round8`; ni DAG integral ni exportación de cuatro canales certificados.
+- **Diagnóstico:** en las mismas 191/327 horas, R28 **0,549517→0,494756**, Starter **0,527528→0,457778**, A1 **0,533741→0,472431** y R30 LR-direct **0,493837→0,400278**. El contraste de historial de igual tamaño favoreció datos recientes en 5/6 cortes, pero el prefijo completo ganó los seis. La caída compartida y el aumento de anomalías WRF no identifican por sí solos un cambio GFS→WRF. H1 discrepancia de momentos pierde contra ridge; H2 Extra Trees **0,478075** vs KRR **0,478129** y mezcla E0/E1 **−0,001117** vs R28. Ninguno pasa a C0–C2.
+- **TabICLv2 (offline):** preentrenamiento sintético documentado, checkpoint BSD-3-Clause fijado por SHA-256. Cuatro modos U/V a 9 km: reemplazo E0/E1 **0,473548** vs KRR **0,476341**; mezcla **0,546201** vs R28 **0,549517**. Sobre residuos OOF E0→E1 mezcla **0,552447** vs KRR **0,552491** y R28 **0,553176**. Sin ampliación. [Protocolo, límites y seguimiento](train/agent_a/round31/PROGRESS.md).
+- **Chronos-2-Synth:** con auxiliares obtenidos solo de ventanas GFS causales, mezcla E0/E1 **0,546766** vs extrapolación lineal **0,546767** y R28 **0,549517**. No pasa a C0–C2.
+
 ### Reproducción de Steve
 
 Ejecutar desde la raíz con el entorno, código local y artefactos ya verificados. Sustituir `python` por el intérprete del entorno. Los paths `roundXX/` de las tablas son relativos a `train/agent_a/`; reportes y punteros se guardan en el archivo experimental local de cada ronda. Un comando histórico no autoriza entrenar, consultar test o lanzar un envío.
@@ -141,6 +148,7 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 | Steve | R29: transferencia estructural WRF→GFS | Aislar el efecto de preentrenar el decodificador con D/P certificado y adaptarlo conjuntamente con GFS hacia DY absoluto. | Cerrado sin promoción | 2026-11-29 a 30 | C−A temprano +0,001049; C−A+ +0,000133, no pasa el umbral. Ninguna mezcla supera R28. Sin más semillas. |
 | Steve | R30-AUDIT: procedencia y contexto GFS | Separar validez, publicación y ciclo; aislar después futuro emitido, memoria causal y grilla completa. | Auditoría cerrada; factorial no ejecutado | 2026-11-30 | Sin permiso escrito ni linaje por fila. R28 desde cero pendiente. |
 | Steve | R30-CAUSAL: historial, rejilla y tres horizontes | Carhuancho et al.; aislar el efecto de historia y cobertura con control directo de igual capacidad y agregación causal. | Cerrado sin promoción | 2026-11-30 | Solo F=0; la agregación mejora su control interno pero no R28. Prioridad: certificación limpia. |
+| Steve | R31: reproducibilidad y transferencia temporal | Separar cantidad de historial y cercanía; probar si particiones supervisadas del estado GFS mejoran la regresión gruesa U/V frente a controles pareados. | En investigación | 2026-11-30 | Solo entrenamiento oficial hasta C2; [seguimiento](train/agent_a/round31/PROGRESS.md). |
 
 ## Índice de papers
 
