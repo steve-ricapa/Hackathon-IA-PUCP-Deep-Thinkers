@@ -45,6 +45,14 @@ CONTINUATION = {
                       'D11': ('D11-sobolev','D11-flat')},
     'continuation8': {'B10': ('B10-functional','B10-additive'), 'B12': ('B12-extend','B12-clamp')},
     'b05': {'B05': ('B05-partial','B05-state')},
+    'geometry2': {'C05': ('C05-directed','C05-symmetric'), 'C14': ('C14-directed','C14-radial'),
+                  'C15': ('C15-balanced','C15-free'), 'H02': ('H02-adaptive','H02-uniform'),
+                  'H04': ('H04-lift','H04-haar'), 'D06': ('D06-convolved','D06-uniform')},
+    'distribution2': {'J02': ('flow','mse'), 'J03': ('diffusion','mse'), 'J04': ('matching','mse'),
+                      'F11': ('nll','mse'), 'J07': ('J07-shrink','J07-mean'), 'D14': ('D14-natural','D14-mean')},
+    'operators2': {k: (k+'-new', k+'-base') for k in ('E09','E10','K10','E15','E13','E12')},
+    'tabicl_adapt': {'G09': ('adapted','frozen')},
+    'transfer2': {k: (k+'-new',k+'-base') for k in ('I03','I12','F04','F05','D10','H10')},
 }
 FIELDS = ('id','configuration','state','panel','control','score','rmse_rh','rmse_t','rmse_u','rmse_v',
           'delta_control','delta_r28','seconds','decision')

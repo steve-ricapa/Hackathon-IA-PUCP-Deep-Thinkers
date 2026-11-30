@@ -16,9 +16,27 @@ from .humidity import features
 from .controlled import Dynamics, windows
 from .geodesic import weights
 from . import continuation, continuation2, continuation3, continuation4, continuation5, continuation6, continuation7, continuation8
+from . import distribution2, geometry2, operators2, tabicl_adapt, transfer2
 
 
 class TestR32(unittest.TestCase):
+    def test_second_geometry_batch(self):
+        geometry2.smoke()
+
+    def test_conditional_distribution_batch(self):
+        distribution2.smoke()
+
+    def test_adaptive_operator_batch(self):
+        operators2.smoke()
+
+    def test_transfer_and_structure_batch(self):
+        transfer2.smoke()
+
+    def test_tabicl_purged_inner_split(self):
+        h=np.arange(300); a,v=tabicl_adapt.split(h,h)
+        self.assertEqual((len(a),len(v)),(144,40))
+        self.assertGreater(h[v[0]]-h[a[-1]],24)
+
     def test_resumed_spatial_and_temporal_smoke(self):
         continuation.smoke()
 

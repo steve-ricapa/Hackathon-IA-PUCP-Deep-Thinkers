@@ -31,3 +31,12 @@ A04/A07/A08/A09/A10 son diagnósticos tempranos retrospectivos. Ninguna odds ni 
 X02/E07/E08/H09/D11 mantienen CPU, soporte y cortes tempranos. La proyección de temperatura usa DEM y T GFS actual para cada consulta; su regresor se ajusta con WRF del prefijo. La atención no cruza horas ni lotes. No se descargaron nuevos pesos ni se abrió C3, test o leaderboard.
 
 B10/B12: solo CPU y prefijos purgados E0/E1. B10 usa velocidad GFS contemporánea; B12 solo fecha disponible en emisión. Sin ajustes de escala/knots sobre los bloques evaluados. No se amplió C10 ni se descargaron pesos. Las hipótesis de checkpoints pendientes no obtienen conformidad por falta de tiempo; conservar su estado anterior.
+
+### Ventana 10:18
+
+B05 y los pilotos `geometry2`, `distribution2`, `operators2` mantienen los gates de E0/E1 y CPU. No abrir C3 ni `test.npz`, ni ajustar con GFS futuro. La trayectoria de J03/J04 ocurre en ruido/latentes de una sola consulta, no en horas reales futuras. E12/E13 usan solo el historial GFS a la hora de cada consulta.
+
+- G01/G04: APIs de licencia de DPOT/Poseidon siguen devolviendo 404; esto no prueba ausencia legal pero no permite desbloquearlos. G03: la API confirma el archivo MIT del código de MPP, sin nuevo permiso explícito de los pesos. No se descargaron pesos.
+- G07: metadatos PyPI confirman `autogluon.tabular[mitra]==1.6.3` con torch ≥2.10 y `tabarena==0.1.0` publicado; el controlador enumera la RTX 2060 Max-Q de 6144 MiB. Existe `.private/gpu.lock`: no se tomó ni se sobreescribió; no se probó CUDA en esta etapa. Confirmar dueño/estado por mecanismo existente antes de cualquier GPU. Una versión publicada no certifica elegibilidad ni el runner completo.
+- G09: instalado `tabicl==2.2.0` con `einops==0.8.1` en `ROOT/tabicl22`, sin cambiar `.venv`. La primera importación pedía `einops`; tras resolverlo se verifica `FinetunedTabICLRegressor.fit(X, y, X_val, y_val, ...)`. Se admite holdout cronológico explícito, CPU, `allow_auto_download=False`, sin `wandb`. Reusar exclusivamente el checkpoint BSD/sintético ya verificado de R31; no descargar pesos adicionales.
+- G14: TTM r2 describe series reales públicas y aumentos, TimesFM 2.5 declara GiftEvalPretrain y MOMENT Small remite al corpus real de su paper. Sin auditoría satisfactoria de contaminación geotemporal para un checkpoint exacto, no se descargaron ni ejecutaron estas variantes. No se descarta toda la familia.

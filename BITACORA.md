@@ -118,6 +118,9 @@ Cada ID es una ronda o familia auditada; no representa el número de ajustes ind
 - Bloque 6: la pendiente transversal T–DEM condicionada por hora transfiere mejor que una pendiente global en cuatro semanas; es un diagnóstico escalar, no ganancia de score ni un lapse rate físico. Las odds entre ambientes pierden contra probabilidad constante. [Cinco diagnósticos](train/agent_a/round32/PROGRESS.md).
 - Bloque 7: X02 no convierte el diagnóstico T–DEM en ganancia sobre R28; la atención global pierde vs local y el cuello latente solo mejora marginalmente sobre bandas. Bases DEM no ganan al PCA global ni Sobolev al ridge isotrópico. [Resultados y reproducción](train/agent_a/round32/PROGRESS.md).
 - Reanudación de las 10:09: B10 **0,548176484** vs aditivo **0,548012272**; B12 **0,547894361** vs congelar **0,547940086**. Ninguno supera R28 **0,549516598**. Se omitió la variante I03 algebraicamente equivalente al ridge invariante de R31. [Soporte y reproducción](train/agent_a/round32/PROGRESS.md).
+- Ventana 10:18, primera tanda: B05 **0,548036**, C05 dirigido **0,549093** vs simétrico **0,549001**; los seis pilotos físicos/espaciales y seis distribucionales quedaron debajo de R28 **0,549517**, con J04 **0,547508** vs MSE **0,547104**. Sin escalamiento. [Controles, métricas y comandos](train/agent_a/round32/PROGRESS.md).
+- Ventana 10:18, operadores adaptativos y G09: ninguno de los seis contrastes neuronales supera R28. TabICLv2 adaptado en CPU **0,546516500** vs congelado **0,546515433** y ridge **0,546715048**; la selección interna conserva los pesos originales en E0 y cambia 223 tensores en E1. [Controles y reproducción](train/agent_a/round32/PROGRESS.md).
+- Ventana 10:18, transferencia: gradientes entre bloques, curriculum, derivadas destiladas, CCA, contracción jerárquica y rango bajo más disperso no superan R28. CCA **0,547891** vs covarianza cruzada **0,547818**. [Seis controles](train/agent_a/round32/PROGRESS.md).
 
 ### Reproducción de Steve
 
@@ -178,6 +181,11 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 | Steve | R32 reanudación: A04/A07/A08/A09/A10 | Diagnosticar razón de densidad, extrapolación, pendiente transversal, extremos y dispersión. | Validado | 2026-11-30 | [Resultados descriptivos; sin promoción](train/agent_a/round32/PROGRESS.md). |
 | Steve | R32 reanudación: X02/E07/E08/H09/D11 | Probar pendiente residual, atención global y comprimida, bases por relieve y contracción funcional. | Descartado | 2026-11-30 | [Cinco contrastes E0/E1](train/agent_a/round32/PROGRESS.md). |
 | Steve | R32: B10/B12/I03 | Interacción funcional de viento, continuación de pendientes en el borde y gradiente entre mitades frente a controles pareados. | Descartado | 2026-11-30 | [Dos diseños sin promoción; variante I03 redundante, familia pendiente](train/agent_a/round32/PROGRESS.md). |
+| Steve | R32 nueva ventana: geometría y operadores físicos | Contrastar transporte dirigido y respuestas de Green, triangulación, lifting, balance y acoplamiento espacial. | Descartado | 2026-11-30 | [Seis diseños E0/E1](train/agent_a/round32/PROGRESS.md). |
+| Steve | R32 nueva ventana: distribuciones latentes | Comparar flujo, difusión, transporte probabilístico, momentos, leverage y boosting distribucional contra sus medias de control. | Descartado | 2026-11-30 | [Seis diseños E0/E1](train/agent_a/round32/PROGRESS.md). |
+| Steve | R32 nueva ventana: operadores adaptativos | Contrastar filtros y matrices adaptativas, acoplamiento entre ramas, base implícita y dinámica causal. | Descartado | 2026-11-30 | [Seis diseños E0/E1](train/agent_a/round32/PROGRESS.md). |
+| Steve | R32 nueva ventana: transferencia y estructura | Contrastar cirugía entre ambientes, curriculum, destilación de derivadas, CCA, contracción jerárquica y separación dispersa. | Descartado | 2026-11-30 | [R32](train/agent_a/round32/PROGRESS.md). |
+| Steve | R32 G09: adaptación TabICLv2 | Fine-tuning causal de la cabeza latente contra el checkpoint congelado y ridge en soporte común. | Descartado | 2026-11-30 | [R32](train/agent_a/round32/PROGRESS.md). |
 
 ## Índice de papers
 
