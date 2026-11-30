@@ -29,3 +29,5 @@ F02/F10/I09/I10/J05: ajustes exclusivamente CPU desde cero. No se ocultan ni usa
 A04/A07/A08/A09/A10 son diagnósticos tempranos retrospectivos. Ninguna odds ni etiqueta de evaluación ajusta pesos de predicción. Los campos archivados se leen por hash y las salidas de inferencia quedan privadas.
 
 X02/E07/E08/H09/D11 mantienen CPU, soporte y cortes tempranos. La proyección de temperatura usa DEM y T GFS actual para cada consulta; su regresor se ajusta con WRF del prefijo. La atención no cruza horas ni lotes. No se descargaron nuevos pesos ni se abrió C3, test o leaderboard.
+
+B10/B12: solo CPU y prefijos purgados E0/E1. B10 usa velocidad GFS contemporánea; B12 solo fecha disponible en emisión. Sin ajustes de escala/knots sobre los bloques evaluados. No se amplió C10 ni se descargaron pesos. Las hipótesis de checkpoints pendientes no obtienen conformidad por falta de tiempo; conservar su estado anterior.

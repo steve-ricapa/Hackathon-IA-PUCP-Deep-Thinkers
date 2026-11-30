@@ -1564,6 +1564,46 @@
       "reason": "No pasa puerta temprana",
       "next": "Sin escalamiento con este diseño",
       "delta_control": -0.00064131
+    },
+    "B10": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "B10-functional",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "B10-additive",
+      "score": 0.548176484,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.440010622,
+        1.270205561
+      ],
+      "delta": -0.001340114,
+      "seconds": 0.181,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": 0.000164213
+    },
+    "B12": {
+      "novelty": "PARTIAL_OVERLAP",
+      "estimated_minutes": 5,
+      "configuration": "B12-extend",
+      "state": "REJECTED",
+      "conformity": "PASS",
+      "control": "B12-clamp",
+      "score": 0.547894361,
+      "rmse": [
+        7.134752284,
+        0.784164049,
+        1.441562939,
+        1.271351133
+      ],
+      "delta": -0.001622237,
+      "seconds": 0.186,
+      "reason": "No pasa puerta temprana",
+      "next": "Sin escalamiento con este diseño",
+      "delta_control": -4.5725e-05
     }
   }
 }

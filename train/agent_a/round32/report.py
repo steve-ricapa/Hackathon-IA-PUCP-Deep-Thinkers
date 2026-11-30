@@ -43,6 +43,8 @@ CONTINUATION = {
     'continuation7': {'X02': ('X02-predicted','X02-hour'), 'E07': ('E07-global','E07-local'),
                       'E08': ('E08-latent','E08-pool'), 'H09': ('H09-terrain','H09-latitude'),
                       'D11': ('D11-sobolev','D11-flat')},
+    'continuation8': {'B10': ('B10-functional','B10-additive'), 'B12': ('B12-extend','B12-clamp')},
+    'b05': {'B05': ('B05-partial','B05-state')},
 }
 FIELDS = ('id','configuration','state','panel','control','score','rmse_rh','rmse_t','rmse_u','rmse_v',
           'delta_control','delta_r28','seconds','decision')
