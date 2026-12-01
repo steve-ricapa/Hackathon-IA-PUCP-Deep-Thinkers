@@ -143,6 +143,12 @@ Cada ID es una ronda o familia auditada; no representa el número de ajustes ind
 - Mejor experto sector/rapidez: E1 **0,528659**, frente a su regresión local **0,524043**, selector oráculo **0,534423** y R28 **0,553176**. 36 ajustes CPU multitarea/control no resolvieron la brecha. El ridge convencional mezclado con peso OOF **2,858 %** alcanza **0,553323687** (+0,000147490), **0,136 %** de SSE gruesa recuperada y **0,315 %** del margen E1 a 0,60. Sin reapertura C0–C2; R17 histórico no cambia.
 - `low8` de R10 regenerado exactamente en ambos cortes tempranos; dentro de su kernel, añadir similitud de probabilidades OOF de giro/sector no produjo ganancia estable. [Informe](train/agent_a/round35/PROGRESS.md) · [Reproducción](train/agent_a/round35/REPLAY.md). Inferencia del experimento recargada sin `Y` con D/P y bancos privados, no certificación R28 autónoma (siguen faltando R8/R3 en clon).
 
+### R36: recuperación direccional regional
+
+- **Sin promoción.** Dirección exacta a 9 km con rapidez y detalle de R28 fijos: **0,614822169** en 191 h E0/E1, pero sólo **0,556367764** en 327 h C0–C2 (R28 **0,494755839**; sólo oráculos congelados en C). Con 1/4/8/16/32 modos coseno, el histórico da **0,495962/0,498490/0,501227/0,506511/0,514797**. La rotación global recupera 1,96 % de la ganancia exacta; 32 modos recuperan 32,53 %. No es una cota de predictibilidad global.
+- **Aprendizaje temprano:** las rotaciones puras no trasladan ganancia. La cuerda compleja relativa a R28 mezclada al **4,63 %** (peso OOF) alcanza **0,553450023** en E1 vs **0,553176197** de R28, recupera **0,250 %** de SSE gruesa y sólo supera en **+0,000028647** al mismo control de contracción sin giro. No puntuar candidatos en C.
+- En A1 e21 local, añadir pérdida direccional pierde contra refit de igual capacidad U/V en ambos pliegues; R10 `low8` nativo se reproduce exactamente y el kernel con similitud direccional OOF no mejora. [Informe](train/agent_a/round36/PROGRESS.md) · [Reproducción](train/agent_a/round36/REPLAY.md). Replay sin `Y` exacto para las dos ramas exportadas, todavía con R28 y D/P privados. R17 conserva el campeonato histórico.
+
 ### Reproducción de Steve
 
 Ejecutar desde la raíz con el entorno, código local y artefactos ya verificados. Sustituir `python` por el intérprete del entorno. Los paths `roundXX/` de las tablas son relativos a `train/agent_a/`; reportes y punteros se guardan en el archivo experimental local de cada ronda. Un comando histórico no autoriza entrenar, consultar test o lanzar un envío.
@@ -214,6 +220,7 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 | Steve | R33 WindNinja/Windmapper | ¿Aporta el flujo consistente en masa información residual no incluida en R28, en particular a 9 km? Aislar primero orientación, bordes y forzamiento. | Cerrado sin promoción | 2026-11-30 | [Informe R33](train/agent_a/round33/PROGRESS.md): masa/CFD verificados; no hay ventaja incremental suficiente frente a controles pareados. |
 | Steve | R34: dinámica térmica, fase y circulación regional | ¿Las respuestas factoriales de WindNinja o una fase armónica explícita recuperan SSE gruesa residual de R28 más allá de controles de reloj y relieve? | Cerrado sin promoción | 2026-11-30 | [Informe R34](train/agent_a/round34/PROGRESS.md): ganancia causal pequeña; no se reabren cortes C. |
 | Steve | R35: transiciones direccionales y viento absoluto a 9 km | ¿Las probabilidades de giro y sector aprendidas desde GFS causal mejoran la reconstrucción gruesa frente a regresión con las mismas entradas? | Cerrado sin promoción | 2026-11-30 | [Informe R35](train/agent_a/round35/PROGRESS.md): mejor detección, sin beneficio de reconstrucción frente a R28. |
+| Steve | R36: recuperación direccional regional | ¿Cuántos modos de rotación tienen capacidad oracular y cuántos son recuperables desde GFS causal? | Cerrado sin promoción | 2026-11-30 | [Informe R36](train/agent_a/round36/PROGRESS.md): potencial oracular a 9 km, señal causal marginal; C0–C2 sólo diagnóstico congelado. |
 
 ## Índice de papers
 
