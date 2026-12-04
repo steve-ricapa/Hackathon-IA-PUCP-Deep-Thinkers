@@ -21,3 +21,4 @@ kaggle.json
 
 # Pesos (pasan de 100 MB: se descargan de Drive, ver models/README.md)
 models/*.pt
+!models/unet_*.pt
