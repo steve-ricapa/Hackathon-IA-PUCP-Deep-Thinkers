@@ -348,8 +348,8 @@ with st.sidebar:
     dia_demo = None
     if fuente.startswith('Demo'):
         dia_demo = st.date_input('Día de inicio', date(2024, 7, 10), min_value=date(2024, 7, 4), max_value=date(2024, 7, 31))
-    st.caption('Modelo: el mismo de la submission final de Kaggle (0.50996): 60 % proceso gaussiano + 6 U-Net, '
-               '40 % ensamble de 28 U-Net. Hora de Lima.')
+    st.caption('Modelo: el mismo de la submission final de Kaggle (0.51666): 60 % proceso gaussiano, '
+               '40 % ensamble de U-Net, con recencia y corrección de las 00 UTC. Hora de Lima.')
 
 if vista.startswith('Caso real'):
     vista_caso_real(static)
@@ -517,7 +517,7 @@ with c2:
     st.dataframe(VALIDACION, hide_index=True)
 st.caption('Error medio (RMSE) frente al modelo físico WRF a 3 km, en días que el modelo **no vio al entrenar** '
            '(16–30 de junio de 2024). El de temperatura baja de 3.7 °C a 0.9 °C. Medido con una sola red; el modelo final '
-           '(mezcla de 34 redes y un proceso gaussiano) es mejor: 0.50996 en el leaderboard de Kaggle.')
+           '(mezcla de 48 redes y un proceso gaussiano) es mejor: 0.51666 en el leaderboard de Kaggle.')
 
 with st.expander('¿Cómo decide Chakra 3K?'):
     st.markdown(agro.__doc__.split('Umbrales', 1)[1].replace('\n- ', '\n\n- '))

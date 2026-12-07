@@ -24,7 +24,7 @@ temperatura baja de 3.7 °C (GFS) a 0.9 °C.
 |---|---|
 | **Video pitch** | _[link al video]_ |
 | **Reporte del producto** | [`REPORTE_PRODUCTO.md`](REPORTE_PRODUCTO.md) |
-| **Modelo** | [`train/README.md`](train/README.md) · 0.50996 en el leaderboard público de Kaggle |
+| **Modelo** | [`train/README.md`](train/README.md) · **0.51666** en el leaderboard público de Kaggle |
 | **Integrantes** | Steve Ricapa · Jean Luka Terrazo Santiago · Juan David Velo Poma · Jean Piero Huaylla |
 
 ## Cómo usarlo
@@ -51,13 +51,13 @@ unzip hackathon-ia-pucp-2026.zip -d data/
 En Windows también puedes descomprimir el zip con el Explorador. Deben quedar `data/train.npz`, `data/test.npz` y
 `data/static.npz`.
 
-**3. Baja los pesos** `ensemble.pt` (~394 MB) desde el link de [`models/README.md`](models/README.md) y guárdalo como
-`models/ensemble.pt`. Los otros pesos (`models/unet_*.pt`) ya vienen en el repositorio.
+**3. Baja los pesos grandes** desde los links de [`models/README.md`](models/README.md) y guárdalos en `models/`:
+`ensemble.pt` (~394 MB), `recencia_unet_sin.pt` y `recencia_unet_tau45.pt` (~166 MB c/u).
 
 **4. Prepara el modelo (una sola vez, 10–20 min)** y abre la app:
 
 ```bash
-python app/modelo_final.py        # ajusta el proceso gaussiano con data/train.npz y lo guarda en models/gp_cache.npz
+python app/modelo_final.py        # ajusta el proceso gaussiano con data/train.npz y lo guarda en models/gp_cache_tau60.npz
 streamlit run app/app.py          # se abre en el navegador: http://localhost:8501
 ```
 
@@ -77,13 +77,15 @@ GFS (Open-Meteo, 0.25°)  →  modelo final (3 km)  →  reglas agronómicas  �
 | Carpeta | Contenido |
 |---|---|
 | `app/` | El producto: `app.py` (interfaz Streamlit), `agro.py` (reglas de heladas, fumigación y riego, y el mensaje de WhatsApp), `lluvia.py` (lluvia de Open-Meteo), `quechua.py` (mensajes en quechua), `caso_real.py` (análisis de 2024), `modelo_final.py` (la mezcla de Kaggle), `unet_jp.py`, `model.py` y `common.py` (las redes), `gfs_forecast.py` (descarga del GFS). |
-| `train/` | `submission_notebook.ipynb`: notebook reproducible de la submission final (solo data oficial). Experimentos y bitácora del modelo. |
-| `models/` | Pesos: `unet_*.pt` en el repo y `ensemble.pt` en Drive (link en `models/README.md`). |
+| `train/` | Notebooks reproducibles de la submission final (solo data oficial), en orden: `submission_notebook.ipynb` (A + B, 60/40), `hora00_notebook.ipynb` (corrección de las 00 UTC) y `recencia_v17.ipynb` (recencia; `recencia_v16.ipynb` es la versión anterior). Experimentos y bitácora del modelo. |
+| `models/` | Pesos: `ensemble.pt` y `recencia_unet_*.pt` en Drive (links en `models/README.md`); `unet_*.pt` (parte A de versiones anteriores) en el repo. |
 | `data/` | La data de Kaggle (no se sube a GitHub). |
 | `.streamlit/` | Colores de la app. |
 
-**El modelo es el mismo de la submission final:** 60 % *proceso gaussiano local + 6 U-Net* (Jean Piero) + 40 %
-*ensamble de 28 U-Net residuales* (Jean Luka), entrenados solo con la data oficial. Detalle en
+**El modelo es el mismo de la submission final (v17, 0.51666):** 60 % *proceso gaussiano local* (Jean
+Piero) + 40 % *ensamble de U-Net residuales* (Jean Luka), con dos ajustes: a las **00 UTC**, hora en que el WRF se
+reinicia y es casi una interpolación del GFS, una regresión por píxel; y **recencia**, más peso a las últimas semanas
+del train, que se parecen más a julio–agosto. Todo entrenado solo con la data oficial. Detalle en
 [`train/README.md`](train/README.md).
 
 ## Reglas de datos
