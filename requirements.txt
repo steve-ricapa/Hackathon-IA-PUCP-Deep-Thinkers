@@ -1,6 +1,10 @@
-numpy>=1.24
-pandas>=2.0
-matplotlib>=3.7
-requests>=2.31
-torch>=2.1
-jupyter>=1.0
+# Probado con Python 3.11–3.13. Versiones mínimas; entre paréntesis, las que usamos al probar.
+numpy>=1.24          # (2.5.3)
+pandas>=2.0          # (3.0.5)
+scipy>=1.10          # (1.18.1)  proceso gaussiano de la parte A
+matplotlib>=3.7      # (3.11.2)
+requests>=2.31       # (2.34.2)  pronóstico GFS de Open-Meteo
+torch>=2.1           # (2.15.0)  CPU basta para el producto
+streamlit>=1.68      # (1.68.0)  interfaz del producto (mapa con clic y tarjetas)
+jupyter>=1.0         # notebooks de train/
+kaggle>=1.6          # para bajar la data de la competencia
