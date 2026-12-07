@@ -8,8 +8,8 @@ Este ejemplo hace un "alerta de heladas" muy simple para las próximas 24 horas:
   2. Lo pasa por `predecir()`, que devuelve mapas de 3 km (70x35) de RH, T, U, V.
   3. Marca las zonas donde la temperatura baja de 0 °C y guarda un mapa en salidas/.
 
-`predecir()` carga el ensamble del equipo (models/ensemble.pt), el mismo de la submission
-final de Kaggle, generado por train/submission_notebook.ipynb.
+`predecir()` usa el modelo final del equipo (app/modelo_final.py), el mismo de la submission
+final de Kaggle. La app completa del producto es app/app.py (streamlit run app/app.py).
 
 Uso:
     pip install -r requirements.txt
@@ -36,33 +36,24 @@ RAIZ = APP.parent                                # raíz del repositorio
 # ---------------------------------------------------------------------------
 # 1. TU MODELO VA AQUÍ
 # ---------------------------------------------------------------------------
-_MODELOS = None
+_MODELO = None
 
 
-def predecir(X, times, static, pesos=RAIZ / "models" / "ensemble.pt"):
+def predecir(X, times, static=None):
     """
     Entrada:
       X      : (N, 17, 13, 4) GFS horario, en unidades físicas (RH %, T K, U m/s, V m/s). Fila 0 = norte.
-               Tal como lo devuelve get_gfs_forecast(): horas consecutivas.
       times  : (N,) 'YYYYMMDDHH' en UTC
-      static : contenido de static.npz (dem, wrf_lats, wrf_lons, ...)
     Salida:
       Y      : (N, 70, 35, 4) mapas a 3 km, mismas unidades. FILA 0 = SUR (como en Kaggle).
 
-    Usa el MISMO ensamble de la submission final de Kaggle (models/ensemble.pt), generado por
-    train/submission_notebook.ipynb. Las ventanas de horas (p. ej. t-2..t o t-2..t+2) se arman con
-    la misma configuración guardada en los pesos.
+    Usa el MISMO modelo de la submission final de Kaggle (mezcla 60/40, ver app/modelo_final.py).
     """
-    global _MODELOS
-    from model import load_ensemble, predict_hours
-    if _MODELOS is None:
-        if not Path(pesos).exists() and (RAIZ / "models" / "ensemble_provisional.pt").exists():
-            print("AVISO: no hay models/ensemble.pt; uso models/ensemble_provisional.pt (solo para probar la app).")
-            pesos = RAIZ / "models" / "ensemble_provisional.pt"
-        if not Path(pesos).exists():
-            raise SystemExit(f"No encuentro {pesos}. Corre train/submission_notebook.ipynb o baja los pesos (ver README).")
-        _MODELOS = load_ensemble(str(pesos), static)
-    return predict_hours(_MODELOS, np.asarray(X, np.float32), times, static)
+    global _MODELO
+    from modelo_final import ModeloFinal
+    if _MODELO is None:
+        _MODELO = ModeloFinal(RAIZ / "data", RAIZ / "models")
+    return _MODELO.predecir(np.asarray(X, np.float32), times)
 
 
 # ---------------------------------------------------------------------------
