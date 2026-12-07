@@ -8,7 +8,8 @@
 
 ## 1. ¿Qué modelo o arquitectura usaron?
 
-Una **mezcla de dos modelos** que se equivocan distinto: `final = 0.6 · A + 0.4 · B`.
+Una **mezcla de dos modelos** que se equivocan distinto, `0.6 · A + 0.4 · B`, con dos ajustes que salen de mirar
+cómo se generó la data: una corrección de las **00 UTC** y **recencia**.
 
 - **A · Proceso gaussiano local + 6 U-Net** (Jean Piero). Un proceso gaussiano por variable predice la anomalía
   respecto a la climatología horaria. Usa el GFS de las horas cercanas **sin cruzar de día** (en la data, el WRF se
@@ -21,17 +22,26 @@ Una **mezcla de dos modelos** que se equivocan distinto: `final = 0.6 · A + 0.4
   completo 17×13, la hora del día y de 5 a 9 mapas de relieve derivados del DEM. Pérdida: MSE de cada variable dividido
   entre su RMSE de climatología (la misma ponderación de la métrica). EMA de pesos, CNN tipo starter para diversidad
   y 2 rondas de pseudo-etiquetado con el GFS del test.
+- **Corrección de las 00 UTC.** El WRF se reinicia cada día a las 00 UTC y a esa hora es casi una interpolación del
+  GFS: una regresión por píxel sobre las 4 × 4 celdas GFS más cercanas reemplaza el 80–90 % de la mezcla a esa hora
+  (público 0.50996 → 0.51208).
+- **Recencia.** El test es julio–agosto (estación seca) y el train va de febrero a junio: las últimas semanas se
+  parecen más. El GP de A da más ruido a las horas viejas (`exp(edad / 60 días)`) y en B se suma la mitad de la
+  diferencia entre 10 U-Net entrenadas con y sin más peso a lo reciente (`exp(−edad / 45 días)`).
+- **A sin U-Net (v17).** Las 6 U-Net de A se ajustaron para A sola; dentro de la mezcla con B, que ya son U-Net,
+  restaban. En la versión final A es solo el proceso gaussiano. Público: 0.51208 → 0.51622 (recencia) → **0.51666**
+  (v17). En 3 cortes de validación, v17 mejora +0.0062 / +0.0023 / +0.0039 frente a no usar recencia.
 
 Todo se entrenó **solo con la data oficial**. Validación con cortes temporales (nunca aleatorios): 16–30 de junio
 para B y 3 cortes entre el 27 de abril y el 30 de junio para A.
 
 | | |
 |---|---|
-| Arquitectura | Proceso gaussiano local + 6 U-Net (A) y ensamble de 28 U-Net residuales (B), mezcla 60/40 |
-| Parámetros / tamaño de los pesos | A: ~6 M parámetros (6 U-Net, 12 MB en float16; el GP no tiene pesos, se ajusta con `train.npz`). B: ~190 M parámetros (394 MB en float16) |
-| Score en el leaderboard público | **0.50996** (A sola: 0.50296 · B sola: 0.49727) |
-| Score en tu validación local | A: 0.4912 (3 cortes abr–jun) · B: 0.4782 (16–30 jun, una U-Net sola ≈ 0.46) |
-| Tiempo de inferencia (24 horas de pronóstico) y hardware | CPU, sin GPU: ~1.5 min la parte A y 2–5 min la parte B para 150 horas (4 días con las ventanas), medido con 1 núcleo; con más núcleos baja. La primera vez se suman ~10 min para ajustar el GP (se guarda en caché) |
+| Arquitectura | Proceso gaussiano local con recencia (A) y ensamble de 28 U-Net residuales + 20 U-Net de recencia (B), mezcla 60/40, corrección 00 UTC por regresión por píxel |
+| Parámetros / tamaño de los pesos | A: el GP no tiene pesos entrenables, se ajusta con `train.npz`. B: ~190 M parámetros (394 MB en float16) + 2 × 77 M de las U-Net de recencia (2 × 166 MB) |
+| Score en el leaderboard público | **0.51666** (v16, con U-Net en A: 0.51622 · sin recencia: 0.51208 · sin corrección 00 UTC: 0.50996 · A sola: 0.50296 · B sola: 0.49727) |
+| Score en tu validación local | Mezcla final (proxy con 10 U-Net en vez de B): 0.5295 / 0.5195 / 0.5025 en 16–31 may / 1–15 jun / 16–30 jun. A: 0.4912 (3 cortes abr–jun) · B: 0.4782 (16–30 jun) |
+| Tiempo de inferencia (24 horas de pronóstico) y hardware | CPU, sin GPU: ~1 min la parte A (GP) y 2–5 min las 28 U-Net de B para 150 horas (4 días con las ventanas), medido con 1 núcleo; las 20 U-Net de recencia suman un tiempo parecido al de B. La primera vez se suman ~10 min para ajustar el GP (se guarda en caché) |
 
 ## 2. ¿Para quién es y qué problema le resuelve?
 
@@ -80,10 +90,11 @@ hacerlas con viento o aire seco.
 1. **Entrada:** `gfs_forecast.py` baja el pronóstico GFS de Open-Meteo (grilla 17 × 13, 0.25°, RH, T, U, V cada
    hora): 48 h pasadas (para las ventanas del modelo) y 4 días hacia adelante. Se guarda en caché una hora para
    respetar el límite gratuito de la API.
-2. **Modelo:** `modelo_final.py` corre **la misma mezcla de la submission final**: el proceso gaussiano y las 6
-   U-Net de la parte A (pesos `models/unet_*.pt`, GP ajustado con `data/train.npz` y guardado en caché) y las 28
-   U-Net de la parte B (`models/ensemble.pt`), y las combina 60/40. Salida: mapas de 70 × 35 píxeles de 3 km por
-   hora.
+2. **Modelo:** `modelo_final.py` corre **el mismo modelo de la submission final (v17)**: el proceso gaussiano con
+   recencia de la parte A (ajustado con `data/train.npz` y guardado en caché), las 28 U-Net de la parte B
+   (`models/ensemble.pt`) más la corrección de recencia (`models/recencia_unet_*.pt`), la mezcla 60/40 y la
+   corrección de las 00 UTC. Salida: mapas de 70 × 35 píxeles de
+   3 km por hora.
 3. **Producto:** `agro.py` toma la serie horaria del píxel de la chacra y calcula temperatura, humedad, viento,
    punto de rocío, Delta T y déficit de presión de vapor. Con eso arma las alertas de helada según el cultivo, las ventanas de fumigación (viento 3–15 km/h, Delta T 2–8 °C, de día) y la recomendación de riego.
    `app.py` lo muestra en Streamlit: tarjetas de alerta, resumen por día, gráfico hora por hora (3 km frente a

@@ -1,17 +1,31 @@
 # models/
 
-Pesos del modelo final (mezcla 60 % A + 40 % B, **0.50996** en el leaderboard público).
-Los genera `train/submission_notebook.ipynb` (pestaña *Output* de Kaggle).
+Pesos del modelo final (v17, **0.51666** en el leaderboard público): mezcla 60 % A + 40 % B con recencia y corrección
+de las 00 UTC. Los generan `train/submission_notebook.ipynb` (`ensemble.pt`, `unet_*.pt`) y `train/recencia_v17.ipynb`
+(`recencia_unet_*.pt`), en la pestaña *Output* de Kaggle o en `models/` si se corren en local.
 
 | Archivo | Parte | Tamaño | Dónde está |
 |---|---|---|---|
 | `ensemble.pt` | B · 28 U-Net (v12, Jean Luka) | ~394 MB | **Drive** (pasa el límite de 100 MB de GitHub) |
-| `unet_5h.pt`, `unet_7h.pt`, `unet_ancha.pt`, `unet_mixup.pt`, `unet_metrica.pt`, `unet_huber.pt` | A · 6 U-Net (Jean Piero) | 1.6–3.7 MB c/u | en este repo |
+| `recencia_unet_sin.pt` | B · 10 U-Net sin recencia (`P0`, v16 y v17) | ~166 MB | **Drive** |
+| `recencia_unet_tau45.pt` | B · las mismas 10 U-Net con recencia τ = 45 días (`P1`, v17, final) | ~166 MB | **Drive** |
+| `recencia_unet_tau60.pt` | Igual con τ = 60 (`P1` de v16, la submission de respaldo) | ~166 MB | **Drive** |
+| `b_full_tau60.pt` | B completo reentrenado con recencia (v18) | ~394 MB | **no se sube**: v18 no es la final (no mejoró en los 3 cortes de validación) |
+| `unet_5h.pt`, `unet_7h.pt`, `unet_ancha.pt`, `unet_mixup.pt`, `unet_metrica.pt`, `unet_huber.pt` | A · 6 U-Net (Jean Piero; desde v17 el modelo final no las usa) | 1.6–3.7 MB c/u | en este repo |
 
 El **proceso gaussiano** de la parte A no tiene pesos: es una regresión de kernel en forma cerrada que se recalcula
-con `data/train.npz` (unos minutos en CPU).
+con `data/train.npz` (unos minutos en CPU) y se guarda en `gp_cache_tau60.npz` (no se sube). La corrección de las
+00 UTC tampoco tiene pesos: se ajusta en segundos con `data/train.npz`.
 
-**Descarga de `ensemble.pt`:** https://drive.google.com/file/d/11rokysP9XEdEVPf0e_gxb3Akk-v5JhLF/view?usp=sharing
+**Descargas (Drive):**
 
-Guárdalo como `models/ensemble.pt`. Un `.pt` de PyTorch es un zip por dentro: si el navegador lo baja como `.zip`,
-solo renómbralo a `ensemble.pt`, sin descomprimir.
+| Archivo | Link | Lo usa |
+|---|---|---|
+| `ensemble.pt` | https://drive.google.com/file/d/11rokysP9XEdEVPf0e_gxb3Akk-v5JhLF/view?usp=sharing | v16, v17 |
+| `recencia_unet_sin.pt` | https://drive.google.com/file/d/1V7ikzS5A1KRgnCPAyOPF0RB4W3qUga-3/view?usp=sharing | v16, v17 |
+| `recencia_unet_tau45.pt` | https://drive.google.com/file/d/1mI7zlT6uOnw7DYg1zgZmV7gmtaaI2Y9Y/view?usp=sharing | v17 (final) |
+| `recencia_unet_tau60.pt` | https://drive.google.com/file/d/1o3Qu-pzgczK2o8Mn9PEX0WMunauuj-ih/view?usp=sharing | v16 (respaldo) |
+
+El producto (`app/modelo_final.py`, v17) necesita `ensemble.pt`, `recencia_unet_sin.pt` y `recencia_unet_tau45.pt`.
+Guárdalos en `models/` con esos nombres. Un `.pt` de PyTorch es un zip por dentro: si el navegador lo baja como
+`.zip`, solo renómbralo, sin descomprimir.

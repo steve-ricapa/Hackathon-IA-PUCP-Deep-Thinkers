@@ -1,14 +1,21 @@
 """
-Modelo final de Deep Thinkers para el producto: el MISMO de la submission final de Kaggle
-(train/submission_notebook.ipynb, 0.50996 en el leaderboard público).
+Modelo final de Deep Thinkers para el producto: el MISMO de la submission final de Kaggle (v17, 0.51666 en el
+leaderboard público): train/submission_notebook.ipynb + hora00_notebook.ipynb + recencia_v17.ipynb.
 
-    final = 0.6 · A  +  0.4 · B
-    A = proceso gaussiano local + 6 U-Net (Jean Piero)       pesos: models/unet_*.pt  (+ data/train.npz para el GP)
-    B = ensamble de 28 U-Net residuales, v12 (Jean Luka)     pesos: models/ensemble.pt
+    mezcla = 0.6 · A'  +  0.4 · B'
+    A' = proceso gaussiano local CON RECENCIA (τ = 60 días), solo        (data/train.npz; sin pesos entrenables)
+         (las 6 U-Net de Jean Piero, models/unet_*.pt, ya no entran: en la mezcla con B restaban; USAR_UNETS_A)
+    B' = B + 0.5 · (P1 − P0)
+         B  = ensamble de 28 U-Net residuales, v12 (Jean Luka)          pesos: models/ensemble.pt
+         P0 = 10 U-Net de B sin recencia, P1 = las mismas con recencia   pesos: models/recencia_unet_sin.pt / _tau45.pt
+    00 UTC: final = 0.9 · ridge por píxel (0.8 en RH) + 0.1 · mezcla     (se ajusta con data/train.npz, segundos)
+
+Recencia: el WRF de jul–ago se parece más a las últimas semanas del train. En el GP, el ruido de cada hora del train
+se multiplica por exp(edad / 60 días); en las U-Net P1, cada hora se muestrea con peso exp(−edad / 45 días).
 
 El código de A es el del notebook, reorganizado para predecir cualquier rango de horas del GFS
 (no solo las 264 horas del test). El GP es una regresión de kernel en forma cerrada: no tiene pesos
-entrenables, se ajusta con data/train.npz. La primera vez se calcula y se guarda en models/gp_cache.npz
+entrenables, se ajusta con data/train.npz. La primera vez se calcula y se guarda en models/gp_cache_tau60.npz
 (unos 10–20 min en una laptop); después cada predicción toma alrededor de un minuto.
 
 Uso:
@@ -34,6 +41,10 @@ RAIZ = APP.parent
 sys.path.insert(0, str(APP))
 
 PESO_A = 0.6                                    # público: 50/50 → 0.50976 · 60/40 → 0.50996 · 70/30 → 0.50937
+TAU_GP = 60.                                    # días; recencia del GP (público 0.51208 → 0.51498)
+MEDIAS_UNET = 0.5                               # B' = B + 0.5·(P1 − P0)  (τ60: 0.51498 → 0.51622)
+TAU_UNET = 45                                   # días, recencia de P1     (v17, sin U-Net en A: 0.51666)
+USAR_UNETS_A = False                            # v17: A = solo GP (con las 6 U-Net de JP: v16)
 DEN = np.array([25.360, 2.0652, 2.6776, 2.0876])
 
 
@@ -88,9 +99,11 @@ def _grupo_hora(h):
 
 
 class ParteA:
-    def __init__(self, train, static, cache=RAIZ / 'models' / 'gp_cache.npz', dev='cpu', models=RAIZ / 'models'):
+    def __init__(self, train, static, cache=RAIZ / 'models' / 'gp_cache_tau60.npz', dev='cpu', models=RAIZ / 'models'):
         self.Xtr, self.Ytr = train['X'], train['Y']
         self.ttr = np.asarray(train['times']).astype(str)
+        dias = (pd.to_datetime(self.ttr, format='%Y%m%d%H') - pd.Timestamp('2024-01-01')).total_seconds().values / 86400
+        self.recencia = np.exp(-(dias.max() - dias) / TAU_GP)           # 1 en la última hora del train
         self.st, self.dev, self.cache_path, self.models = static, dev, Path(cache), Path(models)
         self.N = len(self.ttr)
         self.Y = self.Ytr.reshape(self.N, 2450, 4)
@@ -157,7 +170,8 @@ class ParteA:
     def peso_hora(self, trn, k, c):
         h = self.horas
         a = np.stack([((self.Y[trn[h[trn] == hh]][..., k] - c[hh][None, :, k]) ** 2).mean() for hh in range(24)])
-        w = (a / a.mean())[h[trn]] ** (-BETA); return w / w.mean()
+        w = (a / a.mean())[h[trn]] ** (-BETA); w = w / w.mean()
+        r = self.recencia[trn]; return w * r / r.mean()            # recencia: más ruido a las horas viejas (v16+)
 
     def gp_variable(self, trn, qa, p, k, c, clave, nuevo):
         """Como en el notebook, pero K⁻¹·y (lo único caro) se guarda en caché: solo depende del train."""
@@ -233,7 +247,11 @@ class ParteA:
 
     def predecir(self, Xq, tq):
         self._preparar(Xq, tq); qa = self.N + np.arange(self.M)
-        P_gp = self.gp(qa); P_un = self.unets(qa)
+        P_gp = self.gp(qa)
+        if not USAR_UNETS_A:                                   # v17: A = solo GP
+            P = P_gp.copy(); P[..., 0] = P[..., 0].clip(0, 100)
+            return P.reshape(-1, 70, 35, 4)
+        P_un = self.unets(qa)
         hq = self.horas[qa]; P = np.empty_like(P_gp)
         for i, h in enumerate(hq):
             w = np.array(PESO_GP[_grupo_hora(h)], np.float32)
@@ -243,19 +261,66 @@ class ParteA:
 
 
 # =============================================================================
-# Modelo final = 0.6 · A + 0.4 · B
+# Corrección 00 UTC (hora00_notebook.ipynb): el WRF se reinicia cada día a las 00 UTC y a esa hora es casi una
+# interpolación del GFS. Ridge por píxel sobre la vecindad GFS 4×4, ajustado con las 00 UTC del train.
+# =============================================================================
+CFG00 = {0: ((0, 1), 3.), 1: ((1,), .3), 2: ((2,), .3), 3: ((2, 3), 1.)}   # variable → (entradas GFS, λ)
+PESO_RIDGE = np.array([.8, .9, .9, .9])
+
+
+class Hora00:
+    def __init__(self, train, static):
+        gl, go, wl, wo = (np.asarray(static[k]) for k in ('gfs_lats', 'gfs_lons', 'wrf_lats', 'wrf_lons'))
+        fi, fj = (wl - gl[0]) / (gl[1] - gl[0]), (wo - go[0]) / (go[1] - go[0])
+        self.VEC = [(min(max(int(np.floor(fi[i])) - 1, 0), 17 - 4), min(max(int(np.floor(fj[j])) - 1, 0), 13 - 4))
+                    for i in range(70) for j in range(35)]
+        h0 = np.where([k.endswith('00') for k in np.asarray(train['times']).astype(str)])[0]
+        self.Xtr = train['X'][h0].astype(np.float64); self.Y0 = train['Y'][h0].reshape(len(h0), 2450, 4).astype(np.float64)
+
+    def entradas(self, X, vs):
+        F = np.empty((len(X), 2450, 16 * len(vs)))
+        for p, (i0, j0) in enumerate(self.VEC):
+            F[:, p] = X[:, i0:i0 + 4, j0:j0 + 4][..., list(vs)].reshape(len(X), -1)
+        return F
+
+    @staticmethod
+    def ridge(Ftr, ytr, Fq, lam):
+        mu, sd = Ftr.mean(0), Ftr.std(0) + 1e-6; A, B = (Ftr - mu) / sd, (Fq - mu) / sd; ym = ytr.mean(0)
+        G = np.einsum('npi,npj->pij', A, A) + lam * np.eye(A.shape[2])[None]
+        W = np.linalg.solve(G, np.einsum('npi,np->pi', A, ytr - ym)[..., None])[..., 0]
+        return np.einsum('npi,pi->np', B, W) + ym
+
+    def corregir(self, P, X, times):
+        """P (N,70,35,4): en las horas 00 UTC, PESO_RIDGE · ridge + (1 − PESO_RIDGE) · P."""
+        m = np.array([k.endswith('00') for k in times])
+        if not m.any():
+            return P
+        Xq = np.asarray(X, np.float64)[m]
+        R = np.stack([self.ridge(self.entradas(self.Xtr, vs), self.Y0[:, :, v], self.entradas(Xq, vs), lam)
+                      for v, (vs, lam) in CFG00.items()], -1)
+        R[..., 0] = R[..., 0].clip(0, 100)
+        P = P.copy(); P[m] = PESO_RIDGE * R.reshape(-1, 70, 35, 4) + (1 - PESO_RIDGE) * P[m]
+        return P
+
+
+# =============================================================================
+# Modelo final = 0.6 · A' + 0.4 · B'  (+ corrección 00 UTC)
 # =============================================================================
 class ModeloFinal:
     def __init__(self, data=RAIZ / 'data', models=RAIZ / 'models', dev=None):
         dev = dev or ('cuda' if torch.cuda.is_available() else 'cpu')
         data, models = Path(data), Path(models)
-        for f in (data / 'train.npz', data / 'static.npz', models / 'ensemble.pt'):
+        for f in (data / 'train.npz', data / 'static.npz', models / 'ensemble.pt',
+                  models / 'recencia_unet_sin.pt', models / f'recencia_unet_tau{TAU_UNET}.pt'):
             if not f.exists():
-                raise FileNotFoundError(f'Falta {f}. Ver README: data/ se baja de Kaggle y ensemble.pt de Drive.')
-        self.static = dict(np.load(data / 'static.npz'))
-        self.A = ParteA(dict(np.load(data / 'train.npz')), self.static, cache=models / 'gp_cache.npz', dev=dev, models=models)
+                raise FileNotFoundError(f'Falta {f}. Ver README: data/ se baja de Kaggle y los pesos .pt grandes de Drive.')
+        self.static = dict(np.load(data / 'static.npz')); train = dict(np.load(data / 'train.npz'))
+        self.A = ParteA(train, self.static, cache=models / 'gp_cache_tau60.npz', dev=dev, models=models)
+        self.h00 = Hora00(train, self.static)
         from model import load_ensemble
         self.B = load_ensemble(str(models / 'ensemble.pt'), self.static)
+        self.P0 = load_ensemble(str(models / 'recencia_unet_sin.pt'), self.static)
+        self.P1 = load_ensemble(str(models / f'recencia_unet_tau{TAU_UNET}.pt'), self.static)
         self.dev = dev
 
     def gp_listo(self):
@@ -263,14 +328,19 @@ class ModeloFinal:
 
     def predecir(self, X, times, partes=False):
         """X (N,17,13,4) GFS horario (RH %, T K, U, V m/s; fila 0 = norte), times 'YYYYMMDDHH' UTC.
-        Devuelve (N,70,35,4) a 3 km, fila 0 = sur. partes=True devuelve también A y B por separado."""
+        Devuelve (N,70,35,4) a 3 km, fila 0 = sur. partes=True devuelve también A' y B' por separado."""
         from model import predict_hours
         X = np.asarray(X, np.float32); times = np.asarray(times).astype(str)
         t0 = time.time(); PA = self.A.predecir(X, times); _log(f'parte A lista ({time.time() - t0:.0f} s)')
-        t0 = time.time(); PB = predict_hours(self.B, X, times, self.static, self.dev); _log(f'parte B lista ({time.time() - t0:.0f} s)')
+        t0 = time.time(); PB = predict_hours(self.B, X, times, self.static, self.dev).astype(np.float64)
+        PB += MEDIAS_UNET * (predict_hours(self.P1, X, times, self.static, self.dev).astype(np.float64)
+                             - predict_hours(self.P0, X, times, self.static, self.dev))
+        _log(f'parte B lista ({time.time() - t0:.0f} s)')
         P = PESO_A * PA + (1 - PESO_A) * PB
+        P = self.h00.corregir(P, X, times)
         P[..., 0] = P[..., 0].clip(0, 100)
-        return (P, PA, PB) if partes else P
+        P = P.astype(np.float32)
+        return (P, PA, PB.astype(np.float32)) if partes else P
 
 
 if __name__ == '__main__':      # prepara la caché del GP (una sola vez) y prueba con las primeras horas del test
