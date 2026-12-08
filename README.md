@@ -24,7 +24,7 @@ temperatura baja de 3.7 °C (GFS) a 0.9 °C.
 |---|---|
 | **Video pitch** | _[link al video]_ |
 | **Reporte del producto** | [`REPORTE_PRODUCTO.md`](REPORTE_PRODUCTO.md) |
-| **Modelo** | [`train/README.md`](train/README.md) · **0.51666** en el leaderboard público de Kaggle |
+| **Modelo** | [`train/README.md`](train/README.md) · **0.51832** en el leaderboard público de Kaggle |
 | **Integrantes** | Steve Ricapa · Jean Luka Terrazo Santiago · Juan David Velo Poma · Jean Piero Huaylla |
 
 ## Cómo usarlo
@@ -52,7 +52,8 @@ En Windows también puedes descomprimir el zip con el Explorador. Deben quedar `
 `data/static.npz`.
 
 **3. Baja los pesos grandes** desde los links de [`models/README.md`](models/README.md) y guárdalos en `models/`:
-`ensemble.pt` (~394 MB), `recencia_unet_sin.pt` y `recencia_unet_tau45.pt` (~166 MB c/u).
+`ensemble.pt` (~394 MB) y las cuatro U-Net de recencia `recencia_unet_sin.pt`, `recencia_unet_tau45.pt`,
+`recencia_unet_sin_s1000.pt` y `recencia_unet_tau45_s1000.pt` (~166 MB c/u).
 
 **4. Prepara el modelo (una sola vez, 10–20 min)** y abre la app:
 
@@ -77,12 +78,12 @@ GFS (Open-Meteo, 0.25°)  →  modelo final (3 km)  →  reglas agronómicas  �
 | Carpeta | Contenido |
 |---|---|
 | `app/` | El producto: `app.py` (interfaz Streamlit), `agro.py` (reglas de heladas, fumigación y riego, y el mensaje de WhatsApp), `lluvia.py` (lluvia de Open-Meteo), `quechua.py` (mensajes en quechua), `caso_real.py` (análisis de 2024), `modelo_final.py` (la mezcla de Kaggle), `unet_jp.py`, `model.py` y `common.py` (las redes), `gfs_forecast.py` (descarga del GFS). |
-| `train/` | Notebooks reproducibles de la submission final (solo data oficial), en orden: `submission_notebook.ipynb` (A + B, 60/40), `hora00_notebook.ipynb` (corrección de las 00 UTC) y `recencia_v17.ipynb` (recencia; `recencia_v16.ipynb` es la versión anterior). Experimentos y bitácora del modelo. |
+| `train/` | Notebooks reproducibles de la submission final (solo data oficial), en orden: `submission_notebook.ipynb` (A + B, 60/40), `hora00_notebook.ipynb` (corrección de las 00 UTC) y `recencia_v19.ipynb` (recencia; `recencia_v17.ipynb` es la de respaldo y `recencia_v16.ipynb` una anterior). Experimentos y bitácora del modelo. |
 | `models/` | Pesos: `ensemble.pt` y `recencia_unet_*.pt` en Drive (links en `models/README.md`); `unet_*.pt` (parte A de versiones anteriores) en el repo. |
 | `data/` | La data de Kaggle (no se sube a GitHub). |
 | `.streamlit/` | Colores de la app. |
 
-**El modelo es el mismo de la submission final (v17, 0.51666):** 60 % *proceso gaussiano local* (Jean
+**El modelo es el mismo de la submission final (v19, 0.51832):** 60 % *proceso gaussiano local* (Jean
 Piero) + 40 % *ensamble de U-Net residuales* (Jean Luka), con dos ajustes: a las **00 UTC**, hora en que el WRF se
 reinicia y es casi una interpolación del GFS, una regresión por píxel; y **recencia**, más peso a las últimas semanas
 del train, que se parecen más a julio–agosto. Todo entrenado solo con la data oficial. Detalle en

@@ -1,14 +1,15 @@
 # train/ · Modelo final de Deep Thinkers
 
-La submission final (**0.51666 en el leaderboard público**) sale de tres notebooks reproducibles, corridos en orden
+La submission final (**0.51832 en el leaderboard público**) sale de tres notebooks reproducibles, corridos en orden
 y **solo con la data oficial** (cada uno toma como input la salida del anterior):
 
 | Paso | Notebook | Qué hace | Público |
 |---|---|---|---|
 | 1 | `submission_notebook.ipynb` | Mezcla 60 % A + 40 % B (ver abajo) y pesos `models/ensemble.pt`, `models/unet_*.pt` | 0.50996 |
 | 2 | `hora00_notebook.ipynb` | Corrige solo las 00 UTC con una regresión por píxel (<2 min, CPU) | 0.51208 |
-| 3 | `recencia_v17.ipynb` | A = solo GP con recencia; recencia en 20 U-Net de B; pesos `models/recencia_unet_sin.pt`, `_tau45.pt` (~30 min, GPU) | **0.51666** |
-| (3) | `recencia_v16.ipynb` | Versión anterior: A con sus 6 U-Net, U-Net de B con τ = 60 | 0.51622 |
+| 3 | `recencia_v19.ipynb` | A = solo GP con recencia y ruido ×0.5; recencia en 2 × 20 U-Net de B; pesos `models/recencia_unet_{sin,tau45}{,_s1000}.pt` (~20 min de GPU si v17 ya generó los de semilla 0) | **0.51832** |
+| (3) | `recencia_v17.ipynb` | Respaldo: GP con el ruido original y delta U-Net de 1 semilla | 0.51666 |
+| (3) | `recencia_v16.ipynb` | Anterior: A con sus 6 U-Net, U-Net de B con τ = 60 | 0.51622 |
 
 (La corrida del paso 1 dio 0.50991 frente a 0.50996; la diferencia viene de las U-Net en GPU.)
 
@@ -28,7 +29,7 @@ y **solo con la data oficial** (cada uno toma como input la salida del anterior)
 | A | Proceso gaussiano local + 6 U-Net | Jean Piero Huaylla | 0.50296 |
 | B | Ensamble de 28 U-Net residuales (v12) | Jean Luka Terrazo | 0.49727 |
 | C | Mezcla 60 % A + 40 % B | equipo | 0.50996 |
-| **Final** | **C + corrección 00 UTC + recencia, A solo GP (v17)** | equipo | **0.51666** |
+| **Final** | **C + corrección 00 UTC + recencia, A solo GP con ruido ×0.5 (v19)** | equipo | **0.51832** |
 
 **A · Proceso gaussiano local + 6 U-Net.** Un GP por variable predice la anomalía respecto a la climatología horaria
 a partir del GFS de las horas cercanas **sin cruzar de día** (en la data, el WRF se reinicia cada día a las 00 UTC)
@@ -69,6 +70,13 @@ mezcla con B, restan: sus pesos frente al GP se ajustaron para A sola, y B ya ap
 (τ = 30 con un corte negativo): se eligió 45. v17 frente a v16: +0.0018 / +0.0017 / +0.0012. Sin efecto: recencia en
 las U-Net de JP y en la ridge de 00 UTC, reajustar el peso A/B (0.5–0.75) o el peso del delta de U-Net.
 
+**v19: GP con menos ruido y delta U-Net de 2 semillas.** Con recencia, el ruido `lam` de las recetas del GP sobra:
+×0.5 empeora al GP solo en un corte, pero dentro de la mezcla con B mejora en los 3 (+0.0020 / +0.0008 / +0.0032) y en
+un 4.º corte de control, 1–15 may (+0.0008); ×0.25/×0.5/×0.7 dan +0.0019/+0.0017/+0.0011 de media, todos positivos.
+El delta de las U-Net con y sin recencia tiene correlación 0.53–0.68 entre semillas: promediarlo en 2 juegos baja su
+varianza. v19 frente a v17: +0.0017 / +0.0007 / +0.0030. Descartados: corregir la deriva con el residuo medio del
+corte anterior (por píxel empeora hasta −0.04), τ del GP distinto por variable y promediar GP de varios τ.
+
 ## Historial (leaderboard público)
 
 | Versión | Qué cambió | Público |
@@ -87,7 +95,8 @@ las U-Net de JP y en la ridge de 00 UTC, reajustar el peso A/B (0.5–0.75) o el
 | hora00 | + corrección de las 00 UTC | 0.51208 |
 | v16-GP | + recencia en el GP (τ = 60 días) | 0.51498 |
 | v16 | + recencia en las U-Net de B (a medias; corrida del notebook) | 0.51622 |
-| **final (v17)** | **A solo GP (sin sus 6 U-Net) y τ = 45 en las U-Net de B** | **0.51666** |
+| v17 | A solo GP (sin sus 6 U-Net) y τ = 45 en las U-Net de B | 0.51666 |
+| **final (v19)** | **ruido del GP ×0.5 y delta U-Net promediado en 2 semillas** | **0.51832** |
 
 Probado y descartado (medido en validación): suavizado temporal, especialista de viento, pérdida RMSE, contexto de
 48 h, promedios GFS de 3–7 días, corrección por régimen seco/húmedo, más épocas o redes más anchas, ventanas del

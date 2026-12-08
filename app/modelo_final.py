@@ -1,13 +1,13 @@
 """
-Modelo final de Deep Thinkers para el producto: el MISMO de la submission final de Kaggle (v17, 0.51666 en el
-leaderboard público): train/submission_notebook.ipynb + hora00_notebook.ipynb + recencia_v17.ipynb.
+Modelo final de Deep Thinkers para el producto: el MISMO de la submission final de Kaggle (v19, 0.51832 en el
+leaderboard público): train/submission_notebook.ipynb + hora00_notebook.ipynb + recencia_v19.ipynb.
 
     mezcla = 0.6 · A'  +  0.4 · B'
-    A' = proceso gaussiano local CON RECENCIA (τ = 60 días), solo        (data/train.npz; sin pesos entrenables)
+    A' = proceso gaussiano local CON RECENCIA (τ = 60 días) y ruido ×0.5, solo   (data/train.npz; sin pesos)
          (las 6 U-Net de Jean Piero, models/unet_*.pt, ya no entran: en la mezcla con B restaban; USAR_UNETS_A)
-    B' = B + 0.5 · (P1 − P0)
+    B' = B + 0.5 · (P1 − P0), con P1 − P0 promediado en 2 juegos de semillas (0 y +1000)
          B  = ensamble de 28 U-Net residuales, v12 (Jean Luka)          pesos: models/ensemble.pt
-         P0 = 10 U-Net de B sin recencia, P1 = las mismas con recencia   pesos: models/recencia_unet_sin.pt / _tau45.pt
+         P0 = 10 U-Net de B sin recencia, P1 = las mismas con recencia   pesos: models/recencia_unet_{sin,tau45}{,_s1000}.pt
     00 UTC: final = 0.9 · ridge por píxel (0.8 en RH) + 0.1 · mezcla     (se ajusta con data/train.npz, segundos)
 
 Recencia: el WRF de jul–ago se parece más a las últimas semanas del train. En el GP, el ruido de cada hora del train
@@ -15,7 +15,7 @@ se multiplica por exp(edad / 60 días); en las U-Net P1, cada hora se muestrea c
 
 El código de A es el del notebook, reorganizado para predecir cualquier rango de horas del GFS
 (no solo las 264 horas del test). El GP es una regresión de kernel en forma cerrada: no tiene pesos
-entrenables, se ajusta con data/train.npz. La primera vez se calcula y se guarda en models/gp_cache_tau60.npz
+entrenables, se ajusta con data/train.npz. La primera vez se calcula y se guarda en models/gp_cache_tau60_lam05.npz
 (unos 10–20 min en una laptop); después cada predicción toma alrededor de un minuto.
 
 Uso:
@@ -45,6 +45,8 @@ TAU_GP = 60.                                    # días; recencia del GP (públi
 MEDIAS_UNET = 0.5                               # B' = B + 0.5·(P1 − P0)  (τ60: 0.51498 → 0.51622)
 TAU_UNET = 45                                   # días, recencia de P1     (v17, sin U-Net en A: 0.51666)
 USAR_UNETS_A = False                            # v17: A = solo GP (con las 6 U-Net de JP: v16)
+LAM_GP = 0.5                                    # v19: ruido (lam) de las recetas del GP × 0.5   (0.51666 → 0.51832)
+SEMILLAS_UNET = (0, 1000)                       # v19: delta P1 − P0 promediado en 2 juegos de semillas
 DEN = np.array([25.360, 2.0652, 2.6776, 2.0876])
 
 
@@ -73,6 +75,7 @@ RECETA3 = [
  dict(lam=6e-3, lag='L5', lt=3.4424, rad=.4130, fl=.0015, a=2.8518, s=.1888, g=.3182, lw=1.8, vw=(.2751, 5.5428, 37.1972, 1.2279), an=1.0745, dx=.153, dy=-.0432),
  dict(lam=3e-3, lag='L5', lt=1., rad=.3457, fl=.0007, a=.9178, s=.2679, g=.2655, lw=1.3379, vw=(.0813, 2.7104, 11.799, 3.2643), an=1.0447, dx=0., dy=.0383)]
 RECETAS = (RECETA1, RECETA2, RECETA3)
+RECETAS_FINAL = tuple([dict(r, lam=r['lam'] * LAM_GP) for r in R] for R in RECETAS)   # v19
 
 PESO_GP = {            #  RH      T       U       V      (pesos del GP frente a sus U-Net, por grupo de hora UTC)
     (0,):           [0.8023, 1.0000, 0.7446, 0.7900],
@@ -99,7 +102,7 @@ def _grupo_hora(h):
 
 
 class ParteA:
-    def __init__(self, train, static, cache=RAIZ / 'models' / 'gp_cache_tau60.npz', dev='cpu', models=RAIZ / 'models'):
+    def __init__(self, train, static, cache=RAIZ / 'models' / 'gp_cache_tau60_lam05.npz', dev='cpu', models=RAIZ / 'models'):
         self.Xtr, self.Ytr = train['X'], train['Y']
         self.ttr = np.asarray(train['times']).astype(str)
         dias = (pd.to_datetime(self.ttr, format='%Y%m%d%H') - pd.Timestamp('2024-01-01')).total_seconds().values / 86400
@@ -201,7 +204,7 @@ class ParteA:
         if self.cache is None and self.cache_path.exists():
             self.cache = dict(np.load(self.cache_path))
         P = 0; nuevo = {}
-        for i, receta in enumerate(RECETAS, 1):
+        for i, receta in enumerate(RECETAS_FINAL, 1):
             t0 = time.time(); Pk = []
             for k in range(4):
                 clave = f'r{i}v{k}'
@@ -310,17 +313,17 @@ class ModeloFinal:
     def __init__(self, data=RAIZ / 'data', models=RAIZ / 'models', dev=None):
         dev = dev or ('cuda' if torch.cuda.is_available() else 'cpu')
         data, models = Path(data), Path(models)
-        for f in (data / 'train.npz', data / 'static.npz', models / 'ensemble.pt',
-                  models / 'recencia_unet_sin.pt', models / f'recencia_unet_tau{TAU_UNET}.pt'):
+        sufijos = [f'_s{s}' if s else '' for s in SEMILLAS_UNET]
+        pesos_P = [(models / f'recencia_unet_sin{x}.pt', models / f'recencia_unet_tau{TAU_UNET}{x}.pt') for x in sufijos]
+        for f in (data / 'train.npz', data / 'static.npz', models / 'ensemble.pt', *sum(pesos_P, ())):
             if not f.exists():
                 raise FileNotFoundError(f'Falta {f}. Ver README: data/ se baja de Kaggle y los pesos .pt grandes de Drive.')
         self.static = dict(np.load(data / 'static.npz')); train = dict(np.load(data / 'train.npz'))
-        self.A = ParteA(train, self.static, cache=models / 'gp_cache_tau60.npz', dev=dev, models=models)
+        self.A = ParteA(train, self.static, cache=models / 'gp_cache_tau60_lam05.npz', dev=dev, models=models)
         self.h00 = Hora00(train, self.static)
         from model import load_ensemble
         self.B = load_ensemble(str(models / 'ensemble.pt'), self.static)
-        self.P0 = load_ensemble(str(models / 'recencia_unet_sin.pt'), self.static)
-        self.P1 = load_ensemble(str(models / f'recencia_unet_tau{TAU_UNET}.pt'), self.static)
+        self.P = [(load_ensemble(str(a), self.static), load_ensemble(str(b), self.static)) for a, b in pesos_P]   # (P0, P1) por semilla
         self.dev = dev
 
     def gp_listo(self):
@@ -333,8 +336,9 @@ class ModeloFinal:
         X = np.asarray(X, np.float32); times = np.asarray(times).astype(str)
         t0 = time.time(); PA = self.A.predecir(X, times); _log(f'parte A lista ({time.time() - t0:.0f} s)')
         t0 = time.time(); PB = predict_hours(self.B, X, times, self.static, self.dev).astype(np.float64)
-        PB += MEDIAS_UNET * (predict_hours(self.P1, X, times, self.static, self.dev).astype(np.float64)
-                             - predict_hours(self.P0, X, times, self.static, self.dev))
+        for P0, P1 in self.P:                                 # B' = B + 0.5 · media por semilla de (P1 − P0)
+            PB += MEDIAS_UNET / len(self.P) * (predict_hours(P1, X, times, self.static, self.dev).astype(np.float64)
+                                               - predict_hours(P0, X, times, self.static, self.dev))
         _log(f'parte B lista ({time.time() - t0:.0f} s)')
         P = PESO_A * PA + (1 - PESO_A) * PB
         P = self.h00.corregir(P, X, times)
