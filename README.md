@@ -23,7 +23,7 @@ kaggle competitions download -c hackathon-ia-pucp-2026 -f train.npz -p data
 Desde la raíz, ejecuta estos dos comandos en orden. No necesitas crear `.env` para usar los valores predeterminados:
 
 ```sh
-docker compose -p nina run --rm --build --no-deps backend python /app/scripts/prepare_nina.py
+docker compose -p nina run --rm --build --no-deps backend python scripts/prepare_nina.py
 docker compose -p nina up --build -d --wait
 ```
 
@@ -37,7 +37,9 @@ Abre **[http://localhost:8080](http://localhost:8080)**. La preparación obtiene
 
 ### Tiempos y solución de problemas
 
-- Referencia del piloto anterior: **602 s** acumulados de las recetas del GP y **562,4 s** de inferencia CPU para 120 horas de contexto. No son el tiempo total de instalación; descargas, Docker, preparación territorial y equipo influyen. Consulta el [registro de validación](BITACORA.md#registro-de-investigaciones-en-curso).
+- Mediciones de la entrega: **37,2 s** para descargar y verificar los cinco pesos y **35,3 s** para preparar el terreno en un volumen nuevo. Reutilizarlos tomó **1,5 s** y **0,2 s**, respectivamente. La instalación completa no se cronometró: Kaggle respondió `401` en la prueba limpia.
+- Referencia del piloto anterior: **602 s** acumulados de las recetas del GP y **562,4 s** de inferencia CPU para 120 horas de contexto. Los tiempos varían por equipo y red. Consulta el [registro de validación](BITACORA.md#registro-de-investigaciones-en-curso).
+- **Kaggle devuelve `401` o `403`:** verifica que tu sesión esté activa y que hayas aceptado las reglas de la competencia. Si la CLI sigue fallando, descarga los dos archivos desde la pestaña **Data** con un navegador autenticado.
 - **IA no disponible:** termina el comando de preparación y recarga. Revisa `http://localhost:8080/api/v1/readiness` para ver qué falta. NINA no cambia a GFS por su cuenta.
 - **Drive bloqueado o sin cuota:** puedes bajar los archivos exactos desde [los enlaces del equipo](models/README.md), configurar `MODEL_SOURCE_DIR` en `.env` y repetir la preparación. Se verifican los hashes antes de usarlos.
 - **Puerto ocupado o poca memoria:** usa otro `FRONTEND_PORT` en `.env`, o detén cargas pesadas ajenas a la prueba. Usa `docker compose -p nina logs --tail 100 backend` para diagnosticar. `docker compose -p nina stop` conserva datos y resultados.
