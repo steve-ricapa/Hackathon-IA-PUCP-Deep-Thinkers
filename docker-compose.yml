@@ -1,0 +1,48 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: product/backend/Dockerfile
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATA_DIR: /app/data
+      MODEL_DIR: /app/models
+      CACHE_DIR: /app/cache
+      GP_CACHE_PATH: /app/cache/model/gp_cache_tau60_lam05.npz
+      CODE_DIR: /workspace
+      OPENBLAS_NUM_THREADS: ${FORECAST_CPU_THREADS:-4}
+      OMP_NUM_THREADS: ${FORECAST_CPU_THREADS:-4}
+      MODEL_SHA256: ${MODEL_SHA256:-}
+      FIRMS_MAP_KEY: ${FIRMS_MAP_KEY:-}
+    volumes:
+      - ${DATA_SOURCE_DIR:-./data}/train.npz:/app/data/train.npz:ro
+      - ${DATA_SOURCE_DIR:-./data}/static.npz:/app/data/static.npz:ro
+      - ${MODEL_SOURCE_DIR:-./models}:/app/models:ro
+      - app-cache:/app/cache
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: "no"
+  frontend:
+    build:
+      context: .
+      dockerfile: product/frontend/Dockerfile
+      args:
+        VITE_CESIUM_ION_TOKEN: ${VITE_CESIUM_ION_TOKEN:-}
+        VITE_TERRAIN_URL: ${VITE_TERRAIN_URL:-}
+    ports: ["127.0.0.1:${FRONTEND_PORT:-8080}:80"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/v1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: "no"
+volumes:
+  app-cache:

@@ -1,0 +1,3 @@
+# Dependencias y distribución
+
+ForeFire 2.6.0 (`forefire`, import `pyforefire`) se distribuye bajo **GPL-3.0-or-later**, según su [metadata publicada en PyPI](https://pypi.org/project/forefire/2.6.0/). El código previo del repositorio declara MIT. La licencia MIT del código propio no cambia la licencia de ForeFire ni elimina las obligaciones aplicables cuando se redistribuye un sistema que lo incorpora. Antes de distribuir imágenes o binarios con ForeFire, revisar las condiciones GPL aplicables, incluidos avisos, licencia y disponibilidad del código fuente correspondiente; consultar asesoría legal para el caso concreto. No se afirma que la arquitectura de procesos por sí sola resuelva la compatibilidad de licencias.

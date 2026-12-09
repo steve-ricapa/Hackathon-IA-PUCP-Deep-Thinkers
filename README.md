@@ -1,5 +1,7 @@
 # 🌱 Chakra 3K · el clima de tu chacra, a 3 km
 
+> **Prototipo adicional:** [Simulador experimental de incendios forestales](product/README.md) · [Resumen para la presentación](product/PRESENTATION.md).
+
 **Equipo Deep Thinkers · Hackathon IA PUCP 2026**
 
 Chakra 3K le dice a un agricultor del **Callejón de Huaylas** (Áncash) qué hacer en su chacra los próximos 3 días:

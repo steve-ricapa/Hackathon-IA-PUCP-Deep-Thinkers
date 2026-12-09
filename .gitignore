@@ -22,3 +22,9 @@ kaggle.json
 # Pesos (pasan de 100 MB: se descargan de Drive, ver models/README.md)
 models/*.pt
 !models/unet_*.pt
+
+# Artefactos locales del simulador
+.private/
+cache/
+product/frontend/node_modules/
+product/frontend/dist/
