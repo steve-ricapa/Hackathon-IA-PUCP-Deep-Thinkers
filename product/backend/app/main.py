@@ -107,8 +107,8 @@ def local_terrain_tile(level: int, x: int, y: int):
 
 
 @app.get("/api/v1/weather/metadata")
-def weather_metadata():
-    match = latest_matching_cache()
+def weather_metadata(hours: int | None = None):
+    match = latest_matching_cache(hours)
     if match is None:
         return {"available": False, "message": "Aún no se ha solicitado meteorología."}
     path, metadata = match
@@ -119,7 +119,7 @@ def scenario_forecast(mode):
     if mode == 'live':
         return fetch_and_predict(24)
     import numpy as np
-    match = latest_matching_cache()
+    match = latest_matching_cache(24)
     if match is None:
         raise HTTPException(409, 'No hay pronóstico de demostración local. Ejecuta primero una simulación con IA actual.')
     path, metadata = match

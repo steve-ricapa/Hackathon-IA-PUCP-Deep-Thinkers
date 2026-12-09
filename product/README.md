@@ -1,4 +1,4 @@
-# Simulador experimental de incendios forestales
+# NINA · Manual del simulador
 
 Piloto para explorar cómo cambia la propagación simulada al usar distintas fuentes meteorológicas en Huaraz, Áncash. No es un pronóstico de incendios ni una herramienta de emergencia. El simulador es independiente de Chakra 3K.
 
@@ -8,9 +8,11 @@ Piloto para explorar cómo cambia la propagación simulada al usar distintas fue
 2. En la primera visita puedes seguir el recorrido o explorar por tu cuenta. **Cómo usar** lo vuelve a abrir. Elige un punto en el mapa, la duración y el pronóstico, y pulsa **Simular propagación**. El panel muestra los resultados cuando termina; **Configurar otro escenario** conserva el resultado visible mientras eliges otro punto.
 3. Usa **Comparar ambos pronósticos** para ejecutar ambos escenarios sobre el mismo paisaje con el mismo lote GFS. Para repetir una comparación sin solicitar meteorología, abre `http://localhost:8080/?demo=<id>` o pega el identificador en **Abrir resultados guardados**. Las URLs de demo no abren automáticamente el recorrido. El mapa satelital sigue necesitando conexión.
 
-## Inicio tras la autorización de ejecución
+## Instalación
 
-Configura `.env` a partir de `.env.example`, apuntando `DATA_SOURCE_DIR` y `MODEL_SOURCE_DIR` a directorios privados. Descarga los cinco pesos del equipo con `python product/backend/scripts/download_v19_weights.py <MODEL_SOURCE_DIR>` (requiere `requests`). El backend solo monta `train.npz` y `static.npz` del conjunto oficial. No copies a Git datos, pesos, cachés, demostraciones ni claves. Sigue [el procedimiento de preparación](POST_GAME_VERIFICATION.md) para la caché GP v19 y el terreno. Conserva el volumen `fire-simulator-v1_app-cache` al ejecutar `docker compose -p fire-simulator-v1 up --build -d --wait`.
+Sigue la [instalación rápida](../README.md#instalación-rápida-de-nina). Kaggle requiere acceso propio a `train.npz` y `static.npz`; el comando Docker obtiene los pesos, prepara el GP en CPU y prepara el terreno. Conserva `nina_app-cache` y `nina_nina-checkpoints` para evitar repetir ese trabajo. No copies a Git datos, pesos, cachés, demostraciones ni claves. La [guía histórica](POST_GAME_VERIFICATION.md) detalla los pasos manuales y la procedencia.
+
+En **Actual · Open-Meteo** se usa GFS reciente y, para v19, se reutiliza la caché reciente si es compatible. **Demo · último lote local** permite cambiar de ubicación y simular o comparar con el último lote real v19 de 24 horas guardado en este equipo. No es el tiempo actual ni una comparación fija: ForeFire se ejecuta de nuevo, pero no se descarga ni se procesa otro pronóstico. En un clon nuevo se habilita después de la primera inferencia actual.
 
 Para repetir la verificación end-to-end con un pronóstico nuevo: `python product/backend/scripts/verify_live_v19.py <carpeta-privada>` (requiere `numpy` y `requests`). Guarda el JSON comprobado por SHA-256 en el volumen y en la carpeta privada indicada. Para restaurarlo, copia el JSON sin cambiar su nombre a `/app/cache/replays/` y abre su ID; no necesita los registros separados de simulación.
 

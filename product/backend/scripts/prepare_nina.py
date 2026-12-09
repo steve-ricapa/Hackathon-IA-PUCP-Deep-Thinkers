@@ -62,10 +62,10 @@ def prepare_gp():
 
 def prepare_terrain():
     dem = cached_tile('copernicus')
-    cached_tile('worldcover')
+    worldcover = cached_tile('worldcover')
     root = CACHE_DIR / 'terrain-tiles'
     receipt = CACHE_DIR / 'terrain-integrity.json'
-    identity = {'dem': _verified_sha(dem), 'geoid': GEOID_SHA,
+    identity = {'dem': _verified_sha(dem), 'worldcover': _verified_sha(worldcover), 'geoid': GEOID_SHA,
                 'generator': _verified_sha(SCRIPTS / 'build_local_terrain.py')}
     if root.exists():
         if receipt.is_file() and json.loads(receipt.read_text(encoding='utf-8')) == terrain_record(root, identity):

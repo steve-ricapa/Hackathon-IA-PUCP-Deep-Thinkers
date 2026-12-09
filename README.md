@@ -13,7 +13,7 @@ git clone https://github.com/steve-ricapa/Hackathon-IA-PUCP-Deep-Thinkers.git
 cd Hackathon-IA-PUCP-Deep-Thinkers
 ```
 
-**Paso manual obligatorio:** inicia sesión en [Kaggle → Data](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data), acepta las reglas y descarga `train.npz` y `static.npz`. Si descargas un ZIP, extrae solo esos dos archivos a `data/`, directamente dentro de la carpeta. No necesitas `test.npz`. Como alternativa, con la CLI oficial de Kaggle ya autenticada:
+**Paso manual obligatorio:** inicia sesión en [Kaggle → Data](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data), pulsa **Join Competition** y acepta las reglas. Descarga `train.npz` y `static.npz`. Si descargas un ZIP, extrae solo esos dos archivos a `data/`, directamente dentro de la carpeta. No necesitas `test.npz`. Como alternativa, instala la CLI oficial (`python -m pip install kaggle six` en un entorno virtual), autentícala con `kaggle auth login` y ejecuta:
 
 ```sh
 kaggle competitions download -c hackathon-ia-pucp-2026 -f static.npz -p data

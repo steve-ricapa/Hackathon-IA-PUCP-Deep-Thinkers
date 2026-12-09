@@ -145,7 +145,7 @@ export default function App() {
 
   async function updateDemo(signal?: AbortSignal) {
     try {
-      const result = await api<{ available: boolean; forecast_hours?: number; forecast_start_utc_hour?: string }>('/api/v1/weather/metadata', { signal })
+      const result = await api<{ available: boolean; forecast_hours?: number; forecast_start_utc_hour?: string }>('/api/v1/weather/metadata?hours=24', { signal })
       if (!signal?.aborted) setDemoHour(result.available && result.forecast_hours === 24 ? result.forecast_start_utc_hour : undefined)
     } catch { /* An optional demo does not prevent use of the live mode. */ }
   }

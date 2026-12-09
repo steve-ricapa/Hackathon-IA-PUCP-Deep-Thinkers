@@ -176,7 +176,7 @@ def _cache_metadata(path: Path) -> dict | None:
         return None
 
 
-def latest_matching_cache() -> tuple[Path, dict] | None:
+def latest_matching_cache(forecast_hours: int | None = None) -> tuple[Path, dict] | None:
     if model_missing():
         return None
     gp_sha = _verified_sha(CACHE_DIR / "model" / "gp-manifest-v19.json")
@@ -185,6 +185,8 @@ def latest_matching_cache() -> tuple[Path, dict] | None:
     if directory.exists():
         for path in sorted(directory.glob("*.npz"), key=lambda item: item.stat().st_mtime, reverse=True):
             metadata = _cache_metadata(path)
+            if metadata and forecast_hours is not None and metadata.get('forecast_hours') != forecast_hours:
+                continue
             if metadata and metadata.get("model") == "v19-8caa2fa" and metadata.get("gp_manifest_sha256") == gp_sha and metadata.get("checkpoints_manifest_sha256") == model_sha and metadata.get("pipeline_sha256") == _pipeline_signature():
                 return path, metadata
     return None
