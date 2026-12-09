@@ -1,0 +1,3 @@
+# Keep the v19 GP and forecast provenance hashes stable across Windows and Linux.
+modelo/*.py text eol=lf
+datos/*.py text eol=lf

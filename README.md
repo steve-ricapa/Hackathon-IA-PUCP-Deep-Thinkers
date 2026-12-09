@@ -13,7 +13,7 @@ git clone https://github.com/steve-ricapa/Hackathon-IA-PUCP-Deep-Thinkers.git
 cd Hackathon-IA-PUCP-Deep-Thinkers
 ```
 
-**Paso manual obligatorio:** inicia sesión en [Kaggle → Data](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data), pulsa **Join Competition** y acepta las reglas. Descarga `train.npz` y `static.npz`. Si descargas un ZIP, extrae solo esos dos archivos a `data/`, directamente dentro de la carpeta. No necesitas `test.npz`. Como alternativa, instala la CLI oficial (`python -m pip install kaggle six` en un entorno virtual), autentícala con `kaggle auth login` y ejecuta:
+**Si ya tienes los datos oficiales**, copia `train.npz` y `static.npz` a `data/`; no los vuelvas a descargar. Si no, inicia sesión en [Kaggle → Data](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data), pulsa **Join Competition**, acepta las reglas y descarga solo esos dos archivos. Si recibes un ZIP, extrae esos archivos directamente dentro de `data/`. No necesitas `test.npz`. Alternativa con la CLI oficial (`python -m pip install kaggle six` en un entorno virtual y `kaggle auth login`):
 
 ```sh
 kaggle competitions download -c hackathon-ia-pucp-2026 -f static.npz -p data
@@ -42,6 +42,7 @@ Abre **[http://localhost:8080](http://localhost:8080)**. La preparación obtiene
 - **Kaggle devuelve `401` o `403`:** verifica que tu sesión esté activa y que hayas aceptado las reglas de la competencia. Si la CLI sigue fallando, descarga los dos archivos desde la pestaña **Data** con un navegador autenticado.
 - **IA no disponible:** termina el comando de preparación y recarga. Revisa `http://localhost:8080/api/v1/readiness` para ver qué falta. NINA no cambia a GFS por su cuenta.
 - **Drive bloqueado o sin cuota:** puedes bajar los archivos exactos desde [los enlaces del equipo](models/README.md), configurar `MODEL_SOURCE_DIR` en `.env` y repetir la preparación. Se verifican los hashes antes de usarlos.
+- **Primera compilación lenta:** Docker descarga dependencias públicas. Si se interrumpe, repite el mismo comando, sin `--no-cache`, para reutilizar las capas completadas. No hay imágenes públicas verificadas en GHCR. El GP y el pronóstico procesado se mantienen locales; la entrega no incluye un paquete de demo precargado.
 - **Puerto ocupado o poca memoria:** usa otro `FRONTEND_PORT` en `.env`, o detén cargas pesadas ajenas a la prueba. Usa `docker compose -p nina logs --tail 100 backend` para diagnosticar. `docker compose -p nina stop` conserva datos y resultados.
 
 **Arquitectura:** React/Cesium → Nginx → FastAPI → v19 (Open-Meteo) y ForeFire; perfiles del terreno y cachés en volúmenes locales. [Manual](product/README.md) · [Arquitectura](product/ARCHITECTURE.md) · [Fuentes de datos y licencias](product/DATA_SOURCES.md).
