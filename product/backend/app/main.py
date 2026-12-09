@@ -115,6 +115,31 @@ def weather_metadata():
     return {"available": True, "cached": True, "cache_age_seconds": max(0, time.time() - path.stat().st_mtime), **metadata}
 
 
+def scenario_forecast(mode):
+    if mode == 'live':
+        return fetch_and_predict(24)
+    import numpy as np
+    match = latest_matching_cache()
+    if match is None:
+        raise HTTPException(409, 'No hay pronóstico de demostración local. Ejecuta primero una simulación con IA actual.')
+    path, metadata = match
+    try:
+        with np.load(path, allow_pickle=False) as archive:
+            data = {name: archive[name] for name in ('X', 'prediction', 'times')}
+        times = data['times']
+        start = int(metadata['forecast_start_index'])
+        if not 0 <= start <= len(times) - 24 or str(times[start]) != metadata['forecast_start_utc_hour']:
+            raise ValueError('horizonte incompatible')
+        for name, shape in (('X', (17, 13, 4)), ('prediction', (70, 35, 4))):
+            if data[name].shape != (len(times), *shape) or not np.isfinite(data[name]).all():
+                raise ValueError('grilla inválida')
+        if hashlib.sha256(np.ascontiguousarray(data['X']).tobytes()).hexdigest() != metadata['input_sha256']:
+            raise ValueError('hash de GFS incompatible')
+        return {**data, 'metadata': {**metadata, 'weather_mode': 'demo'}, 'cached': True}
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(503, 'Pronóstico de demostración inválido. Genera un nuevo lote en modo actual.') from exc
+
+
 @app.get("/api/v1/weather/gfs-point")
 def gfs_point(latitude: float = Query(ge=-90, le=90), longitude: float = Query(ge=-180, le=180),
               hours: int = Query(default=24, ge=1, le=72)):
@@ -258,14 +283,16 @@ def _create_simulation(request: SimulationRequest, weather_override: dict | None
         try:
             if weather_override is not None:
                 gfs = weather_override
-            elif request.source == 'gfs_27km':
+            elif request.source == 'gfs_27km' and request.weather_mode == 'live':
                 gfs = fetch_grid(24)
             else:
-                predicted = fetch_and_predict(24)
+                predicted = scenario_forecast(request.weather_mode)
                 start = predicted['metadata']['forecast_start_index']
                 hours = slice(start, start + 24)
-                gfs = {'X': predicted['prediction'][hours], 'times': predicted['times'][hours],
-                       'metadata': {**predicted['metadata'], 'source': 'Modelo v19 con GFS Open-Meteo'}}
+                fine = request.source == 'ai_3km'
+                label = 'Modelo v19 con GFS Open-Meteo' if fine else 'GFS Open-Meteo'
+                gfs = {'X': predicted['prediction' if fine else 'X'][hours], 'times': predicted['times'][hours],
+                       'metadata': {**predicted['metadata'], 'source': ('Demo local · ' if request.weather_mode == 'demo' else '') + label}}
             times = [datetime.strptime(str(t), "%Y%m%d%H") for t in gfs["times"]]
             if len(times) < request.duration_hours or any(b - a != timedelta(hours=1) for a, b in zip(times, times[1:])):
                 raise ValueError("El horizonte solicitado excede el pronóstico horario disponible o contiene vacíos.")
@@ -278,10 +305,12 @@ def _create_simulation(request: SimulationRequest, weather_override: dict | None
                 terrain_fields["fuel"] = territory["fuel"]
                 if terrain_fields["fuel"][10, 10] == 3:
                     raise ValueError("El punto inicial cae en una clase WorldCover no combustible; seleccione otra ubicación.")
+        except HTTPException:
+            raise
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         except Exception as exc:
-            raise HTTPException(503, "No se pudo preparar el paisaje GFS para el escenario experimental.") from exc
+            raise HTTPException(503, f"No se pudo preparar el escenario con la fuente elegida: {exc}") from exc
     u = float(terrain_fields["windU"].mean()) if terrain_fields else 4.
     v = float(terrain_fields["windV"].mean()) if terrain_fields else 0.
     worker = Path(__file__).resolve().parents[1] / "scripts" / "run_technical.py"
@@ -360,12 +389,13 @@ def compare_gfs_v19(request: SimulationRequest):
 
 def _compare_gfs_v19(request: SimulationRequest):
     try:
-        prediction = fetch_and_predict(24)
+        prediction = scenario_forecast(request.weather_mode)
         start = prediction['metadata']['forecast_start_index']
         ix = slice(start, start + 24)
         times = prediction['times'][ix]
-        base = {'X': prediction['X'][ix], 'times': times, 'metadata': {'source': 'GFS usado como entrada de v19', 'input_sha256': prediction['metadata']['input_sha256']}}
-        ai = {'X': prediction['prediction'][ix], 'times': times, 'metadata': {**prediction['metadata'], 'source': 'Modelo v19 con el mismo GFS'}}
+        label = 'Demo local · ' if request.weather_mode == 'demo' else ''
+        base = {'X': prediction['X'][ix], 'times': times, 'metadata': {'source': label + 'GFS usado como entrada de v19', 'input_sha256': prediction['metadata']['input_sha256']}}
+        ai = {'X': prediction['prediction'][ix], 'times': times, 'metadata': {**prediction['metadata'], 'source': label + 'Modelo v19 con el mismo GFS'}}
         a = _create_simulation(request.model_copy(update={"source": "gfs_27km"}), base)
         b = _create_simulation(request.model_copy(update={"source": "ai_3km"}), ai)
         if a['engine'] != b['engine'] or a["configuration"] != b["configuration"] or a["weather"]["times_used"] != b["weather"]["times_used"]:

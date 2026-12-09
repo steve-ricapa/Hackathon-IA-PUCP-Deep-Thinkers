@@ -251,6 +251,8 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 
 | Steve | Integración del simulador en la rama principal del equipo | Incorporar el piloto y documentar su arranque con Docker sin modificar Chakra 3K ni el modelo del equipo. | Merge verificado | 2026-12-08 | Integración de `f8441c9` sobre `8caa2fa` sin conflictos. Árbol del simulador intacto; README principal ampliado. `docker compose --env-file .env.example -p fire-simulator-v1 config --quiet` y las dos pruebas de `test_workload_guard.py` aprobadas. Sin recalcular GP ni ejecutar inferencia. |
 
+| Steve | Instalación reproducible de NINA | Automatizar recursos de ejecución, conservar v19 y comprobar instalación aislada. | En curso | 2026-12-08 | Separar acceso a Kaggle, preparación Docker y verificación con GFS actual. |
+
 ## Índice de papers
 
 **Implementado** indica que el expediente vincula la técnica al paper; no afirma réplica exacta. **Contextual** indica una referencia identificable, sin evidencia de que se usara para diseñar el experimento. **Pendiente** indica lectura o adopción por verificar. No contar referencias contextuales como trabajos realizados.

@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 from pydantic import BaseModel, Field
 
 
@@ -18,3 +19,4 @@ class SimulationRequest(BaseModel):
     ignition_time: datetime | None = None
     source: str = Field(default="ai_3km", pattern="^(gfs_27km|ai_3km|technical)$")
     model: str = Field(default="Rothermel", pattern="^(Rothermel|WindDriven)$")
+    weather_mode: Literal['live', 'demo'] = 'live'

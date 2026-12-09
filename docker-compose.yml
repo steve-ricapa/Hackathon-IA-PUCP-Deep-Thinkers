@@ -15,9 +15,8 @@ services:
       MODEL_SHA256: ${MODEL_SHA256:-}
       FIRMS_MAP_KEY: ${FIRMS_MAP_KEY:-}
     volumes:
-      - ${DATA_SOURCE_DIR:-./data}/train.npz:/app/data/train.npz:ro
-      - ${DATA_SOURCE_DIR:-./data}/static.npz:/app/data/static.npz:ro
-      - ${MODEL_SOURCE_DIR:-./models}:/app/models:ro
+      - ${DATA_SOURCE_DIR:-./data}:/app/data:ro
+      - ${MODEL_SOURCE_DIR:-nina-checkpoints}:/app/models
       - app-cache:/app/cache
     expose: ["8000"]
     healthcheck:
@@ -46,3 +45,4 @@ services:
     restart: "no"
 volumes:
   app-cache:
+  nina-checkpoints:

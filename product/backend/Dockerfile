@@ -10,7 +10,7 @@ COPY datos /workspace/datos
 ENV PYTHONPATH=/workspace
 COPY product/backend/app /app/app
 COPY product/backend/scripts /app/scripts
-RUN useradd --create-home --uid 10001 appuser && mkdir -p /app/cache && chown -R appuser:appuser /app/cache
+RUN useradd --create-home --uid 10001 appuser && install -d -o appuser -g appuser /app/cache /app/models
 USER appuser
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=15s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')" || exit 1

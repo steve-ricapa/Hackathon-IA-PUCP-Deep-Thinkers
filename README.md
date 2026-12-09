@@ -1,6 +1,54 @@
-# 🌱 Chakra 3K · el clima de tu chacra, a 3 km
+# NINA · planificación ante incendios forestales
 
-> **Prototipo adicional:** [Simulador experimental de incendios forestales](#simulador-experimental-de-incendios-forestales) (independiente de Chakra 3K).
+**Equipo Deep Thinkers · Hackathon IA PUCP 2026**
+
+NINA ayuda a **analistas de gestión de riesgos y responsables de brigadas forestales** a explorar qué sectores podrían alcanzar distintos escenarios de propagación en Huaraz, Áncash. Compara el viento del GFS (~27 km) con el de v19 (~3 km) sobre el mismo terreno 3D y permite identificar sectores que conviene revisar al planificar recursos de contención. Es apoyo experimental a la planificación: **no pronostica dónde ocurrirán incendios ni sustituye el mando de emergencias**.
+
+## Instalación rápida de NINA
+
+**Configuración recomendada para la evaluación:** Docker con Compose v2, contenedores Linux amd64, CPU de 4 hilos disponibles, 8 GB asignados a Docker (preferiblemente 16 GB de RAM en el equipo), 15 GB libres, Internet y navegador con WebGL 2. No requiere GPU para inferencia. No se ha certificado un mínimo inferior.
+
+```sh
+git clone https://github.com/steve-ricapa/Hackathon-IA-PUCP-Deep-Thinkers.git
+cd Hackathon-IA-PUCP-Deep-Thinkers
+```
+
+**Paso manual obligatorio:** inicia sesión en [Kaggle → Data](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data), acepta las reglas y descarga `train.npz` y `static.npz`. Si descargas un ZIP, extrae solo esos dos archivos a `data/`, directamente dentro de la carpeta. No necesitas `test.npz`. Como alternativa, con la CLI oficial de Kaggle ya autenticada:
+
+```sh
+kaggle competitions download -c hackathon-ia-pucp-2026 -f static.npz -p data
+kaggle competitions download -c hackathon-ia-pucp-2026 -f train.npz -p data
+```
+
+Desde la raíz, ejecuta estos dos comandos en orden. No necesitas crear `.env` para usar los valores predeterminados:
+
+```sh
+docker compose -p nina run --rm --build --no-deps backend python /app/scripts/prepare_nina.py
+docker compose -p nina up --build -d --wait
+```
+
+Abre **[http://localhost:8080](http://localhost:8080)**. La preparación obtiene y comprueba los cinco checkpoints de Drive, ajusta o reutiliza el GP oficial en CPU, obtiene Copernicus/WorldCover/EGM2008 y genera el terreno 3D. No ejecuta inferencia. Repite el mismo comando de preparación si se interrumpe; conserva los volúmenes. Las imágenes Esri se solicitan al navegar, no se redistribuyen. `.env.example` describe los ajustes opcionales; NASA FIRMS no es requisito.
+
+### Simular y comparar
+
+1. Elige un punto en el mapa y **1 hora** para la primera prueba. Deja seleccionada **IA v19 — 3 km** y **Actual · Open-Meteo**.
+2. Pulsa **Simular propagación** para ver el perímetro y recorrer el tiempo, o **Comparar ambos pronósticos** para aplicar GFS y v19 al mismo punto, horizonte y paisaje. Las capas muestran viento, temperatura, humedad y sequedad. La diferencia de perímetros no mide precisión.
+3. Tras completar una inferencia actual, **Demo · último lote local** permite calcular otros escenarios con ese pronóstico real anterior, sin otra inferencia ni nueva consulta meteorológica. La fecha del lote se indica en pantalla. Un clon nuevo no trae un lote precargado: no se redistribuyen salidas privadas.
+
+### Tiempos y solución de problemas
+
+- Referencia del piloto anterior: **602 s** acumulados de las recetas del GP y **562,4 s** de inferencia CPU para 120 horas de contexto. No son el tiempo total de instalación; descargas, Docker, preparación territorial y equipo influyen. Consulta el [registro de validación](BITACORA.md#registro-de-investigaciones-en-curso).
+- **IA no disponible:** termina el comando de preparación y recarga. Revisa `http://localhost:8080/api/v1/readiness` para ver qué falta. NINA no cambia a GFS por su cuenta.
+- **Drive bloqueado o sin cuota:** puedes bajar los archivos exactos desde [los enlaces del equipo](models/README.md), configurar `MODEL_SOURCE_DIR` en `.env` y repetir la preparación. Se verifican los hashes antes de usarlos.
+- **Puerto ocupado o poca memoria:** usa otro `FRONTEND_PORT` en `.env`, o detén cargas pesadas ajenas a la prueba. Usa `docker compose -p nina logs --tail 100 backend` para diagnosticar. `docker compose -p nina stop` conserva datos y resultados.
+
+**Arquitectura:** React/Cesium → Nginx → FastAPI → v19 (Open-Meteo) y ForeFire; perfiles del terreno y cachés en volúmenes locales. [Manual](product/README.md) · [Arquitectura](product/ARCHITECTURE.md) · [Fuentes de datos y licencias](product/DATA_SOURCES.md).
+
+## Submission de Kaggle (separada de NINA)
+
+La submission final reportó **0,51832**. Para reproducirla, sigue el [orden y las instrucciones de los notebooks](train/README.md), desde `submission_notebook.ipynb` hasta `recencia_v19.ipynb`, con los [artefactos oficiales](models/README.md) y datos autorizados por la competencia. No uses pronósticos de Open-Meteo para entrenar, evaluar o producir esa submission. La instalación de NINA nunca la ejecuta ni la envía.
+
+## 🌱 Chakra 3K · el clima de tu chacra, a 3 km
 
 **Equipo Deep Thinkers · Hackathon IA PUCP 2026**
 
@@ -90,27 +138,6 @@ Piero) + 40 % *ensamble de U-Net residuales* (Jean Luka), con dos ajustes: a las
 reinicia y es casi una interpolación del GFS, una regresión por píxel; y **recencia**, más peso a las últimas semanas
 del train, que se parecen más a julio–agosto. Todo entrenado solo con la data oficial. Detalle en
 [`train/README.md`](train/README.md).
-
-## Simulador experimental de incendios forestales
-
-Piloto para Huaraz, Áncash. Permite seleccionar un punto de inicio, reproducir los perímetros simulados en un mapa 3D y comparar el GFS de ~27 km con el pronóstico de ~3 km del modelo v19. Es una herramienta de exploración, **no** un pronóstico de incendios ni un sistema de alerta o evacuación.
-
-- **Frontend:** React y Cesium muestran el terreno, las capas meteorológicas y la evolución del perímetro. Nginx sirve la web y reenvía las peticiones a la API.
-- **Backend:** FastAPI obtiene GFS de Open-Meteo, usa v19 para el pronóstico de 3 km y ejecuta ForeFire sobre el paisaje del piloto. Las cachés y los resultados guardados se almacenan en un volumen local.
-
-### Ejecutar con Docker
-
-1. Instala Docker con Compose v2. Desde la raíz del repositorio, copia `.env.example` a `.env` (`cp .env.example .env` en Git Bash o `Copy-Item .env.example .env` en PowerShell).
-2. Configura `DATA_SOURCE_DIR` y `MODEL_SOURCE_DIR` con tus rutas locales. Para usar IA v19, necesitas los archivos oficiales `train.npz` y `static.npz`, los cinco pesos del equipo y una caché GP v19 compatible registrada. Reutiliza una caché compatible si ya la tienes. Consulta la [guía de preparación](product/POST_GAME_VERIFICATION.md) para los artefactos y el terreno Copernicus. No subas datos, pesos, claves, cachés ni resultados privados a Git.
-3. Arranca el simulador y abre [http://localhost:8080](http://localhost:8080):
-
-   ```bash
-   docker compose -p fire-simulator-v1 up --build -d --wait
-   ```
-
-   Para detenerlo sin borrar los resultados guardados, usa `docker compose -p fire-simulator-v1 stop`. El arranque de Docker no descarga pesos ni prepara el GP.
-
-[Manual de uso](product/README.md) · [Arquitectura](product/ARCHITECTURE.md) · [Fuentes de datos](product/DATA_SOURCES.md) · [Resumen para la presentación](product/PRESENTATION.md)
 
 ## Reglas de datos
 

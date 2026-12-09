@@ -32,7 +32,6 @@ const api = async <T,>(url: string, init?: RequestInit): Promise<T> => {
   const response = await fetch(url, init)
   const body = await response.json().catch(() => ({}))
   if (!response.ok) {
-    if (response.status === 409) throw new Error('Ya hay un cálculo en curso. Espera a que termine antes de intentarlo de nuevo.')
     const detail = typeof body.detail === 'string' ? body.detail : ''
     if (response.status === 422) {
       if (/clase WorldCover no combustible/.test(detail)) throw new Error('No podemos iniciar el escenario aquí: la cobertura está clasificada como no combustible. Elige otro punto del mapa.')
@@ -68,6 +67,8 @@ export default function App() {
   const [selection, setSelection] = useState<Selection>({ lat: -9.548, lon: -77.551 })
   const [layer, setLayer] = useState('terrain')
   const [source, setSource] = useState<'ai_3km' | 'gfs_27km' | 'technical'>('ai_3km')
+  const [weatherMode, setWeatherMode] = useState<'live' | 'demo'>('live')
+  const [demoHour, setDemoHour] = useState<string>()
   const [fireModel, setFireModel] = useState<'Rothermel' | 'WindDriven'>('Rothermel')
   const [hours, setHours] = useState(3)
   const [busy, setBusy] = useState(false)
@@ -133,13 +134,21 @@ export default function App() {
 
   useEffect(() => {
     let alive = true
-    Promise.all([
-      api<Domain>('/api/v1/domain'),
-      api<Readiness>('/api/v1/readiness'),
-    ]).then(([d, r]) => { if (alive) { setDomain(d); setReady(r); if (!r.model_available) setSource(s => s === 'ai_3km' ? 'gfs_27km' : s) } })
+    api<Domain>('/api/v1/domain').then(d => { if (alive) setDomain(d) })
       .catch((error: Error) => { if (alive) setNotice(error.message) })
-    return () => { alive = false }
+    api<Readiness>('/api/v1/readiness').then(r => { if (alive) setReady(r) })
+      .catch((error: Error) => { if (alive) setNotice(error.message) })
+    const teardown = new AbortController()
+    void updateDemo(teardown.signal)
+    return () => { alive = false; teardown.abort() }
   }, [])
+
+  async function updateDemo(signal?: AbortSignal) {
+    try {
+      const result = await api<{ available: boolean; forecast_hours?: number; forecast_start_utc_hour?: string }>('/api/v1/weather/metadata', { signal })
+      if (!signal?.aborted) setDemoHour(result.available && result.forecast_hours === 24 ? result.forecast_start_utc_hour : undefined)
+    } catch { /* An optional demo does not prevent use of the live mode. */ }
+  }
 
   useEffect(() => { api<SavedScenario[]>('/api/v1/simulations').then(setSavedScenarios).catch(() => {}) }, [])
   useEffect(() => { api<{ configured: boolean }>('/api/v1/hotspots/status').then(s => setFirmsConfigured(s.configured)).catch(() => {}) }, [])
@@ -505,6 +514,7 @@ export default function App() {
       setLayer('temperature')
       setWeatherOffset(result.metadata.forecast_start_index); setWeatherCount(Math.min(24, result.metadata.prediction_shape[0] - result.metadata.forecast_start_index)); setWeatherHour(0)
       setNotice('El pronóstico de IA está listo para explorar en el mapa.')
+      void updateDemo()
     } catch (error) { setNotice((error as Error).message) }
     finally { finishWork() }
   }
@@ -512,7 +522,8 @@ export default function App() {
   async function runScenario() {
     if (!inDomain || (source === 'ai_3km' && !ready?.model_available) || !beginWork('scenario')) return
     try {
-      const result = await api<SimResult>('/api/v1/simulations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ latitude: selection.lat, longitude: selection.lon, duration_hours: hours, source, model: fireModel }) })
+      const result = await api<SimResult>('/api/v1/simulations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ latitude: selection.lat, longitude: selection.lon, duration_hours: hours, source, model: fireModel, weather_mode: weatherMode }) })
+      if (source === 'ai_3km' && weatherMode === 'live') void updateDemo()
       setWeatherDeltas([])
       setIntersections([])
       setSignature(''); setComparison(null); setReplayId(''); setReplayMode(false)
@@ -528,8 +539,9 @@ export default function App() {
     try {
       const result = await api<ComparisonResult & { replay_id: string }>('/api/v1/comparisons/gfs-v19', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ latitude: selection.lat, longitude: selection.lon, duration_hours: hours, source: 'gfs_27km', model: fireModel }),
+        body: JSON.stringify({ latitude: selection.lat, longitude: selection.lon, duration_hours: hours, source: 'gfs_27km', model: fireModel, weather_mode: weatherMode }),
       })
+      if (weatherMode === 'live') void updateDemo()
       setSimulation(result.gfs); setComparison(result.ai); setFrameIndex(0);  setPlaying(false)
       setWeatherDeltas(result.weather_differences)
       setIntersections(result.intersections)
@@ -561,7 +573,7 @@ export default function App() {
 
   return <main className="app-shell" data-tour-step={tour ?? undefined}>
     <header className="topbar">
-      <div className="product-title">Simulador de incendios forestales</div>
+      <div className="product-title">NINA · Incendios forestales</div>
       <div className="top-meta"><span>Áncash · Perú</span></div>
       <button className="top-toggle" onClick={() => setControlsOpen(v => !v)} aria-expanded={controlsOpen}>Escenario</button>
       <button className="source-button help-button" ref={helpRef} aria-expanded={tour !== null} onClick={() => { if (tour !== null) closeTour(false); else { setPicked(false); setExplored(false); goToTour(0) } }}>Cómo usar</button>
@@ -572,7 +584,7 @@ export default function App() {
         {panelMode === 'setup' ? <>
           <div className="section-kicker">CONFIGURA TU ESCENARIO</div>
           <h1>¿Dónde comienza el incendio?</h1>
-          <p className="subtle">Selecciona una ubicación sobre el mapa.</p>
+          <p className="subtle">Para analistas de gestión de riesgos y responsables de brigadas forestales: explora sectores de propagación, compara escenarios y planifica dónde evaluar recursos de contención. Selecciona un inicio en el mapa.</p>
           <div className="location-label"><strong>{!domain ? 'Buscando la zona de estudio…' : inDomain ? (selection.lat >= -9.70 && selection.lat <= -9.40 && selection.lon >= -77.70 && selection.lon <= -77.40 ? 'Zona de Huaraz, Áncash' : 'Zona de estudio de Áncash') : 'Fuera de la zona de estudio'}</strong><small>{selection.lat.toFixed(4)}°, {selection.lon.toFixed(4)}°</small></div>
           {domain && !inDomain && <p className="inline-warning" role="status">No podemos simular este lugar. Selecciona otro punto dentro de la zona de estudio.</p>}
           <fieldset className="scenario-options" data-tour-focus={tour === 2} disabled={!!operation}>
@@ -580,9 +592,10 @@ export default function App() {
             {source === 'technical' ? <p id="duration">6 minutos · prueba técnica</p> : <select id="duration" value={hours} onChange={e => setHours(Number(e.target.value))}>{Array.from({ length: maxHours }, (_, i) => i + 1).map(h => <option value={h} key={h}>{h} {h === 1 ? 'hora' : 'horas'}</option>)}</select>}
             <fieldset className="forecast-choices">
               <legend>Pronóstico meteorológico</legend>
-              <label><input type="radio" name="forecast" checked={source === 'ai_3km'} disabled={!ready?.model_available} onChange={() => setSource('ai_3km')} /><span><strong>Nuestro modelo de IA — 3 km</strong><small>{ready && !ready.model_available ? 'No disponible por ahora.' : 'Representa variaciones del tiempo en zonas más pequeñas.'}</small></span></label>
+              <label><input type="radio" name="forecast" checked={source === 'ai_3km'} onChange={() => setSource('ai_3km')} /><span><strong>IA v19 — 3 km</strong><small>{!ready ? 'Verificando recursos…' : ready.model_available ? 'Representa variaciones del tiempo en zonas más pequeñas.' : 'Faltan recursos de v19. Completa la preparación Docker indicada en el README.'}</small></span></label>
               <label><input type="radio" name="forecast" checked={source === 'gfs_27km'} onChange={() => setSource('gfs_27km')} /><span><strong>Pronóstico convencional — 27 km</strong><small>Pronóstico global GFS, con menos detalle local.</small></span></label>
             </fieldset>
+            {source !== 'technical' && <><label className="scenario-question" htmlFor="weather-mode">Fecha del pronóstico</label><select id="weather-mode" value={weatherMode} onChange={e => setWeatherMode(e.target.value === 'demo' ? 'demo' : 'live')}><option value="live">Actual · Open-Meteo</option><option value="demo" disabled={!demoHour}>Demo · último lote local</option></select>{demoHour && weatherMode === 'demo' && <small>Inicio del lote: {simulationTime(demoHour, 0)}. No es el pronóstico actual.</small>}</>}
           </fieldset>
           <button className="primary-action" data-tour-focus={tour === 3} disabled={!inDomain || busy || (source === 'ai_3km' && !ready?.model_available)} onClick={runScenario}>{operation === 'scenario' ? 'Simulando…' : 'Simular propagación'}</button>
           {comparisonAction()}
@@ -606,7 +619,7 @@ export default function App() {
           <label className="map-quality"><input type="checkbox" checked={lightMap} onChange={e => setLightMap(e.target.checked)} /> Modo gráfico ligero</label>
           <button className="text-action" disabled={busy} onClick={() => { setSource('technical'); setPanelMode('setup') }}>Usar modo sintético</button>
           <label htmlFor="fire-model">Motor de propagación</label><select id="fire-model" value={fireModel} disabled={busy} onChange={e => setFireModel(e.target.value as 'Rothermel' | 'WindDriven')}><option value="Rothermel">Rothermel · habitual</option><option value="WindDriven">WindDriven · diagnóstico</option></select>
-          {source !== 'technical' && <button className="text-action" onClick={refreshWeather} disabled={busy || !inDomain || (source === 'ai_3km' && !ready?.model_available)}>Explorar el pronóstico sin simular</button>}
+          {source !== 'technical' && weatherMode === 'live' && <button className="text-action" onClick={refreshWeather} disabled={busy || !inDomain || (source === 'ai_3km' && !ready?.model_available)}>Explorar el pronóstico actual sin simular</button>}
         </details>
         {weatherAvailable && layer !== 'terrain' && <div>{!archivedLayers && <><div className="field-row"><label htmlFor="weather-hour">Hora del pronóstico</label><span>{weatherField?.time ?? 'UTC'}</span></div><input id="weather-hour" className="range" type="range" min="0" max={weatherCount - 1} value={weatherHour} onChange={e => setWeatherHour(Number(e.target.value))} /></>}<label htmlFor="weather-opacity">Transparencia</label><input id="weather-opacity" className="range" type="range" min="0.1" max="0.8" step="0.05" value={weatherOpacity} onChange={e => setWeatherOpacity(Number(e.target.value))} /></div>}
         {layer === 'wind' && showWind && <div className="field-row"><label htmlFor="wind-density">Calidad del viento</label><select id="wind-density" value={windDensity} onChange={e => setWindDensity(Number(e.target.value))}><option value={40}>Baja</option><option value={100}>Media</option><option value={180}>Alta</option></select></div>}
@@ -618,7 +631,7 @@ export default function App() {
         {savedScenarios.length > 0 && <div className="field-row"><label htmlFor="saved">Simulaciones guardadas</label><select id="saved" defaultValue="" onChange={e => openScenario(e.target.value)}><option value="">Seleccionar…</option>{savedScenarios.map(s => <option key={s.id} value={s.id}>{s.created_at?.slice(0, 16)} · {scenarioLabel(s.mode)}</option>)}</select></div>}
         {simulation && savedScenarios.length > 0 && <div className="field-row"><label htmlFor="compare">Superponer escenario B</label><select id="compare" defaultValue="" onChange={e => openComparison(e.target.value)}><option value="">Ninguno</option>{savedScenarios.filter(s => s.id !== simulation.id).map(s => <option key={s.id} value={s.id}>{s.created_at?.slice(0, 16)} · {scenarioLabel(s.mode)}</option>)}</select></div>}
         </details>
-        <div className="panel-bottom">Herramienta experimental. No usar para evacuación ni combate.</div>
+        <div className="panel-bottom">Apoyo experimental a la planificación. No sustituye al mando de emergencias ni las decisiones de evacuación o combate.</div>
       </aside>}
 
       <div className="map-column" data-calculating={busy}>
