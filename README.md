@@ -6,7 +6,9 @@ NINA ayuda a **analistas de gestión de riesgos y responsables de brigadas fores
 
 ## Instalación rápida de NINA
 
-**Configuración recomendada para la evaluación:** Docker con Compose v2, contenedores Linux amd64, CPU de 4 hilos disponibles, 8 GB asignados a Docker (preferiblemente 16 GB de RAM en el equipo), 15 GB libres, Internet y navegador con WebGL 2. No requiere GPU para inferencia. No se ha certificado un mínimo inferior.
+**Configuración recomendada para la evaluación:** PC x86-64 con **16 GB de RAM o más**, **8 GB disponibles para Docker** y **4 hilos de CPU libres**. También se necesitan Docker con Compose v2, 15 GB libres en disco, conexión a Internet y un navegador con WebGL 2. No requiere GPU. Estas son recomendaciones, no mínimos certificados.
+
+**Reserva tiempo antes de la revisión.** La primera preparación tardó **17 min 31 s** en un clon limpio con los datos oficiales ya copiados y las dependencias de Docker disponibles. La primera inferencia v19 en CPU, sin un pronóstico en caché, tardó **entre 9 y 15 min** en las pruebas del equipo. La compilación de Docker y la descarga de los datos de Kaggle van aparte.
 
 ```sh
 git clone https://github.com/steve-ricapa/Hackathon-IA-PUCP-Deep-Thinkers.git
@@ -29,16 +31,19 @@ docker compose -p nina up --build -d --wait
 
 Abre **[http://localhost:8080](http://localhost:8080)**. La preparación obtiene y comprueba los cinco checkpoints de Drive, ajusta o reutiliza el GP oficial en CPU, obtiene Copernicus/WorldCover/EGM2008 y genera el terreno 3D. No ejecuta inferencia. Repite el mismo comando de preparación si se interrumpe; conserva los volúmenes. Las imágenes Esri se solicitan al navegar, no se redistribuyen. `.env.example` describe los ajustes opcionales; NASA FIRMS no es requisito.
 
+**Antes de la demo:** comprueba que `docker compose -p nina ps` muestre ambos servicios como `healthy`, que [la API de disponibilidad](http://localhost:8080/api/v1/readiness) devuelva `ready: true` y que el mapa indique **Copernicus GLO-30 3D · Huaraz**.
+
 ### Simular y comparar
 
-1. Elige un punto en el mapa y **1 hora** para la primera prueba. Deja seleccionada **IA v19 — 3 km** y **Actual · Open-Meteo**.
+1. Usa el punto inicial cerca de Huaraz (aprox. **−9,548°, −77,551°**) y elige **1 hora** para la primera prueba. Deja seleccionada **IA v19 — 3 km** y **Actual · Open-Meteo**. Reducir las horas simuladas reduce el trabajo de ForeFire, pero no el contexto que necesita v19 para su primera inferencia.
 2. Pulsa **Simular propagación** para ver el perímetro y recorrer el tiempo, o **Comparar ambos pronósticos** para aplicar GFS y v19 al mismo punto, horizonte y paisaje. Las capas muestran viento, temperatura, humedad y sequedad. La diferencia de perímetros no mide precisión.
-3. Tras completar una inferencia actual, **Demo · último lote local** permite calcular otros escenarios con ese pronóstico real anterior, sin otra inferencia ni nueva consulta meteorológica. La fecha del lote se indica en pantalla. Un clon nuevo no trae un lote precargado: no se redistribuyen salidas privadas.
+3. **Para una revisión en vivo**, prepara el pronóstico antes: con **IA v19** y **Actual** seleccionados, pulsa **Opciones avanzadas → Explorar el pronóstico actual sin simular**. Después selecciona **Demo · último lote local** y simula o compara sin repetir la inferencia. NINA indica la fecha del lote; no lo presenta como pronóstico actualizado. Un clon nuevo no trae un lote precargado.
 
 ### Tiempos y solución de problemas
 
-- Mediciones de la entrega: **37,2 s** para descargar y verificar los cinco pesos y **35,3 s** para preparar el terreno en un volumen nuevo. Reutilizarlos tomó **1,5 s** y **0,2 s**, respectivamente. La instalación completa no se cronometró: Kaggle respondió `401` en la prueba limpia.
-- Referencia del piloto anterior: **602 s** acumulados de las recetas del GP y **562,4 s** de inferencia CPU para 120 horas de contexto. Los tiempos varían por equipo y red. Consulta el [registro de validación](BITACORA.md#registro-de-investigaciones-en-curso).
+- **Clon limpio, volúmenes nuevos y dependencias Docker reutilizadas:** 73,3 s para los pesos, 15 min 24 s para el GP, 35,9 s para el terreno y **1 min 9 s** para compilar con las dependencias disponibles y arrancar ambos servicios. No incluye la descarga de Kaggle ni una compilación de dependencias sin caché.
+- **Si la propagación tarda:** mientras calcula, NINA bloquea los clics repetidos. Puedes consultar `docker compose -p nina logs -f backend`; pulsa `Ctrl+C` para dejar de ver los logs sin cancelar el cálculo. Si la inferencia terminó pero la propagación falló, prueba un punto distinto dentro del piloto con **Demo · último lote local** para evitar otro cálculo de v19.
+- **PC con más CPU:** prueba `FORECAST_CPU_THREADS=6` (u `8` si tienes al menos 8 hilos libres en Docker) en `.env` **antes** de preparar y arrancar. Docker Desktop o WSL 2 deben tener asignados esos recursos; la variable no los añade por sí sola. Deja margen para el navegador y el sistema. No se ha medido la mejora con más hilos; en una laptop, deja el valor predeterminado de `4`.
 - **Kaggle devuelve `401` o `403`:** verifica que tu sesión esté activa y que hayas aceptado las reglas de la competencia. Si la CLI sigue fallando, descarga los dos archivos desde la pestaña **Data** con un navegador autenticado.
 - **IA no disponible:** termina el comando de preparación y recarga. Revisa `http://localhost:8080/api/v1/readiness` para ver qué falta. NINA no cambia a GFS por su cuenta.
 - **Drive bloqueado o sin cuota:** puedes bajar los archivos exactos desde [los enlaces del equipo](models/README.md), configurar `MODEL_SOURCE_DIR` en `.env` y repetir la preparación. Se verifican los hashes antes de usarlos.
