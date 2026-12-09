@@ -6,6 +6,7 @@ import hashlib
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -128,8 +129,25 @@ def gfs_point(latitude: float = Query(ge=-90, le=90), longitude: float = Query(g
         raise HTTPException(503, "No se pudo obtener GFS puntual desde Open-Meteo.") from exc
 
 
+# The local deployment runs one backend process. Reject extra work rather than queue it.
+_heavy_operation = threading.Lock()
+
+
+def run_exclusively(action, *args):
+    if not _heavy_operation.acquire(blocking=False):
+        raise HTTPException(409, "Ya hay una operación en curso. Espera a que termine antes de intentar otra.")
+    try:
+        return action(*args)
+    finally:
+        _heavy_operation.release()
+
+
 @app.post("/api/v1/weather/refresh")
 def refresh_weather(hours: int = Query(default=24, ge=6, le=72)):
+    return run_exclusively(_refresh_weather, hours)
+
+
+def _refresh_weather(hours: int):
     try:
         result = fetch_and_predict(hours)
         return {"metadata": result["metadata"], "cached": result["cached"]}
@@ -140,6 +158,10 @@ def refresh_weather(hours: int = Query(default=24, ge=6, le=72)):
 
 @app.post("/api/v1/weather/gfs-grid/refresh")
 def refresh_gfs_grid():
+    return run_exclusively(_refresh_gfs_grid)
+
+
+def _refresh_gfs_grid():
     try:
         grid = fetch_grid(24)
         return {"metadata": grid["metadata"], "valid_from": str(grid["times"][0]),
@@ -216,7 +238,7 @@ def weather_field(variable: str = Query(pattern="^(RH|T|U|V|VPD|wind_speed)$"), 
 
 @app.post("/api/v1/simulations")
 def create_simulation(request: SimulationRequest):
-    return _create_simulation(request)
+    return run_exclusively(_create_simulation, request)
 
 
 def _create_simulation(request: SimulationRequest, weather_override: dict | None = None):
@@ -333,6 +355,10 @@ def _create_simulation(request: SimulationRequest, weather_override: dict | None
 @app.post("/api/v1/comparisons/gfs-v19")
 def compare_gfs_v19(request: SimulationRequest):
     """One frozen GFS input, one inference, equal physics/timestamps; no quality claim."""
+    return run_exclusively(_compare_gfs_v19, request)
+
+
+def _compare_gfs_v19(request: SimulationRequest):
     try:
         prediction = fetch_and_predict(24)
         start = prediction['metadata']['forecast_start_index']

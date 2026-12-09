@@ -63,7 +63,7 @@ export function addWindParticles(viewer: Cesium.Viewer, grid: WindGrid, next: Wi
     return true
   }
   const timer = window.setInterval(() => {
-    if (document.hidden || moving || viewer.isDestroyed()) return
+    if (document.hidden || moving || viewer.isDestroyed() || !viewer.useDefaultRenderLoop) return
     visible = visibleBounds()
     for (const p of particles) {
       if (!visible) { p.line.show = false; continue }

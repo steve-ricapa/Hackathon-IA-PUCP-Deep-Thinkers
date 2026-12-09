@@ -7,6 +7,8 @@ export function createGeoViewer(element: HTMLElement): Cesium.Viewer {
     infoBox: false, navigationHelpButton: false, sceneModePicker: false, timeline: false,
     selectionIndicator: false, fullscreenButton: false, sceneMode: Cesium.SceneMode.SCENE3D,
     requestRenderMode: true, maximumRenderTimeChange: Infinity,
+    useBrowserRecommendedResolution: true, targetFrameRate: 40, showRenderLoopErrors: false,
+    msaaSamples: 1,
     terrainProvider: new Cesium.EllipsoidTerrainProvider(),
     baseLayer: new Cesium.ImageryLayer(new Cesium.UrlTemplateImageryProvider({
       url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -25,28 +27,49 @@ export function createGeoViewer(element: HTMLElement): Cesium.Viewer {
   return viewer
 }
 
-export function installViewport(viewer: Cesium.Viewer, element: HTMLElement, compass: HTMLSpanElement | null, scale: HTMLElement | null) {
+export function installViewport(viewer: Cesium.Viewer, element: HTMLElement, compass: HTMLSpanElement | null, scale: HTMLElement | null, economical: boolean) {
   const { scene, camera } = viewer
   const suppress = (event: Event) => event.preventDefault()
   scene.canvas.addEventListener('contextmenu', suppress)
-  const observer = new ResizeObserver(() => { viewer.resize(); scene.requestRender() })
-  observer.observe(element)
+  let moving = false
   const quality = (moving: boolean) => {
-    scene.globe.maximumScreenSpaceError = moving ? 4 : 2.5
-    viewer.resolutionScale = moving ? .85 : 1
+    if (viewer.isDestroyed() || !viewer.useDefaultRenderLoop) return
+    scene.globe.maximumScreenSpaceError = economical ? 5 : moving ? 4 : 2.5
+    const pixels = Math.max(1, element.clientWidth * element.clientHeight)
+    const limit = economical ? 800_000 : 1_250_000
+    const scale = Math.min(economical || moving ? .78 : 1, Math.sqrt(limit / pixels))
+    if (viewer.resolutionScale !== scale) viewer.resolutionScale = scale
+    viewer.resize()
     scene.requestRender()
   }
-  const start = camera.moveStart.addEventListener(() => quality(true))
-  const end = camera.moveEnd.addEventListener(() => quality(false))
+  quality(moving)
+  const observer = new ResizeObserver(() => quality(moving))
+  observer.observe(element)
+  const start = camera.moveStart.addEventListener(() => { moving = true; quality(moving) })
+  const end = camera.moveEnd.addEventListener(() => { moving = false; quality(moving) })
+  let lastScale = -Infinity
+  let lastWidth = 0, lastHeight = 0
+  const lastView = new Cesium.Matrix4()
+  const terrainLoaded = scene.globe.tileLoadProgressEvent.addEventListener(pending => {
+    if (pending === 0) lastWidth = 0
+  })
   const update = scene.postRender.addEventListener(() => {
     if (compass) compass.style.transform = `rotate(${-camera.heading}rad)`
-    if (!scale) return
+    const now = performance.now()
+    if (!scale || now - lastScale < 200) return
+    const { clientWidth, clientHeight } = scene.canvas
+    if (lastWidth === clientWidth && lastHeight === clientHeight && Cesium.Matrix4.equals(lastView, camera.viewMatrix)) return
+    lastWidth = clientWidth; lastHeight = clientHeight
+    Cesium.Matrix4.clone(camera.viewMatrix, lastView)
+    lastScale = now
     const x = scene.canvas.clientWidth / 2, y = scene.canvas.clientHeight * .78
     const ground = (x: number) => { const ray = camera.getPickRay(new Cesium.Cartesian2(x, y)); return ray && scene.globe.pick(ray, scene) }
     const a = ground(x - 40), b = ground(x + 40)
     if (!a || !b) { scale.hidden = true; return }
-    const geodesic = new Cesium.EllipsoidGeodesic(Cesium.Cartographic.fromCartesian(a), Cesium.Cartographic.fromCartesian(b))
-    const distance = geodesic.surfaceDistance
+    // Earth-wide zoom or a jump across the horizon can yield invalid geodesics.
+    let distance = 0
+    try { distance = new Cesium.EllipsoidGeodesic(Cesium.Cartographic.fromCartesian(a), Cesium.Cartographic.fromCartesian(b)).surfaceDistance }
+    catch { scale.hidden = true; return }
     if (!(distance > 0)) { scale.hidden = true; return }
     const pow = 10 ** Math.floor(Math.log10(distance))
     const rounded = (distance / pow >= 5 ? 5 : distance / pow >= 2 ? 2 : 1) * pow
@@ -54,7 +77,7 @@ export function installViewport(viewer: Cesium.Viewer, element: HTMLElement, com
     scale.style.width = `${80 * rounded / distance}px`
     scale.textContent = rounded >= 1000 ? `${rounded / 1000} km` : `${rounded} m`
   })
-  return () => { observer.disconnect(); start(); end(); update(); scene.canvas.removeEventListener('contextmenu', suppress) }
+  return () => { observer.disconnect(); start(); end(); update(); terrainLoaded(); scene.canvas.removeEventListener('contextmenu', suppress) }
 }
 
 export function orientView(viewer: Cesium.Viewer, heading?: number, pitch?: number) {

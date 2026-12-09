@@ -245,6 +245,10 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 
 | Steve | Recorrido contextual y primera simulación | Guiar acciones reales y distinguir configuración, ejecución y resultados sin recalcular pronósticos para el tutorial. | Verificado en Chrome | 2026-12-08 | Primera visita, recorrido completo con simulación GFS de una hora, reapertura, omisión persistente, selección de terreno no combustible, reproducción y comparación desde caché. La demo abre sin recorrido ni consultas meteorológicas; móvil 390×844 con mapa de ancho completo y línea de tiempo visible. Compilación del frontend con Compose. Sin cambios del modelo ni del motor. |
 
+| Steve | Recuperación gráfica del visor | Reducir carga de WebGL y recuperar el mapa sin recargar resultados ni repetir cálculos. | Recuperación comprobada, causa original sin confirmar | 2026-12-08 | Compilación frontend con Compose. Chrome directo: pérdida inducida con `WEBGL_lose_context`, reinicio en modo ligero, mapa visible con ambos perímetros y fotograma 35 conservado. Búfer en la prueba: 1154×660 → 900×514; no es una medición de FPS. Backend, modelo y resultados sin cambios. |
+
+| Steve | Una operación pesada a la vez | Evitar ejecuciones simultáneas y pausar la actividad gráfica mientras se calcula. | Verificado localmente | 2026-12-08 | Chrome directo: 12 clics consecutivos generaron un solo POST real GFS; mapa, panel, viento y reproducción en pausa, resultado visible y controles desbloqueados al finalizar. La API rechaza operaciones pesadas concurrentes con 409, sin cola, y libera el bloqueo tras errores. 29 pruebas backend aprobadas; ambos contenedores saludables. Menor límite de píxeles y escala recalculada solo cuando cambia la vista o el terreno; sin medición de FPS. |
+
 ## Índice de papers
 
 **Implementado** indica que el expediente vincula la técnica al paper; no afirma réplica exacta. **Contextual** indica una referencia identificable, sin evidencia de que se usara para diseñar el experimento. **Pendiente** indica lectura o adopción por verificar. No contar referencias contextuales como trabajos realizados.

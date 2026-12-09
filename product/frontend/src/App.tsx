@@ -32,6 +32,7 @@ const api = async <T,>(url: string, init?: RequestInit): Promise<T> => {
   const response = await fetch(url, init)
   const body = await response.json().catch(() => ({}))
   if (!response.ok) {
+    if (response.status === 409) throw new Error('Ya hay un cálculo en curso. Espera a que termine antes de intentarlo de nuevo.')
     const detail = typeof body.detail === 'string' ? body.detail : ''
     if (response.status === 422) {
       if (/clase WorldCover no combustible/.test(detail)) throw new Error('No podemos iniciar el escenario aquí: la cobertura está clasificada como no combustible. Elige otro punto del mapa.')
@@ -70,6 +71,7 @@ export default function App() {
   const [fireModel, setFireModel] = useState<'Rothermel' | 'WindDriven'>('Rothermel')
   const [hours, setHours] = useState(3)
   const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
   const [notice, setNotice] = useState('')
   const [resultType, setResultType] = useState('')
   const [resultDraft, setResultDraft] = useState('')
@@ -95,6 +97,9 @@ export default function App() {
   const [terrainStatus, setTerrainStatus] = useState('Cargando configuración de terreno…')
   const [showWind, setShowWind] = useState(true)
   const [windDensity, setWindDensity] = useState(100)
+  const [viewerVersion, setViewerVersion] = useState(0)
+  const [lightMap, setLightMap] = useState(false)
+  const [mapProblem, setMapProblem] = useState('')
   const [tour, setTour] = useState(initialTour)
   const [picked, setPicked] = useState(false)
   const [explored, setExplored] = useState(false)
@@ -181,8 +186,25 @@ export default function App() {
 
   useEffect(() => {
     if (!mapRef.current || viewerRef.current) return
-    const viewer = createGeoViewer(mapRef.current)
-    const disposeViewport = installViewport(viewer, mapRef.current, compassRef.current, scaleRef.current)
+    const element = mapRef.current
+    let viewer: Cesium.Viewer
+    setMapProblem('')
+    try { viewer = createGeoViewer(element) }
+    catch {
+      element.replaceChildren()
+      setMapProblem('No se pudo abrir el mapa 3D. Comprueba que la aceleración gráfica esté habilitada en el navegador.')
+      return
+    }
+    const disposeViewport = installViewport(viewer, element, compassRef.current, scaleRef.current, lightMap)
+    const showFailure = () => {
+      viewer.useDefaultRenderLoop = false
+      setPlaying(false)
+      setMapProblem('El navegador dejó de dibujar el mapa. Puedes reiniciarlo sin perder el escenario.')
+    }
+    const contextLost = (event: Event) => { event.preventDefault(); showFailure() }
+    const canvas = viewer.scene.canvas
+    canvas.addEventListener('webglcontextlost', contextLost)
+    const removeRenderError = viewer.scene.renderError.addEventListener(showFailure)
     const abortTerrain = new AbortController()
     let removeTerrainError: (() => void) | undefined
     viewer.scene.globe.baseColor = Cesium.Color.fromCssColorString('#e9ecef')
@@ -196,6 +218,7 @@ export default function App() {
     })
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
     handler.setInputAction((event: { position: Cesium.Cartesian2 }) => {
+      if (busyRef.current) return
       const ray = viewer.camera.getPickRay(event.position)
       const point = ray && viewer.scene.globe.pick(ray, viewer.scene)
       if (!point) return
@@ -204,8 +227,12 @@ export default function App() {
       setPicked(true)
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
     viewerRef.current = viewer
-    return () => { abortTerrain.abort(); disposeViewport(); removeTerrainError?.(); handler.destroy(); viewer.destroy(); viewerRef.current = null }
-  }, [])
+    return () => {
+      abortTerrain.abort(); disposeViewport(); removeTerrainError?.(); removeRenderError()
+      canvas.removeEventListener('webglcontextlost', contextLost)
+      handler.destroy(); viewer.destroy(); viewerRef.current = null
+    }
+  }, [viewerVersion, lightMap])
 
   useEffect(() => {
     const viewer = viewerRef.current
@@ -224,7 +251,7 @@ export default function App() {
       id: 'model-domain',
       rectangle: { coordinates: Cesium.Rectangle.fromDegrees(b.west, b.south, b.east, b.north), material: Cesium.Color.fromCssColorString('#2875b8').withAlpha(.035), outline: true, outlineColor: Cesium.Color.fromCssColorString('#2875b8').withAlpha(.5), outlineWidth: 1 },
     })
-  }, [selection, domain])
+  }, [selection, domain, viewerVersion, lightMap])
 
   useEffect(() => {
     const viewer = viewerRef.current
@@ -265,7 +292,7 @@ export default function App() {
     weatherOverlay.current = overlay
     viewer.scene.requestRender()
     return () => { weatherOverlay.current = null; if (!viewer.isDestroyed()) { viewer.imageryLayers.remove(overlay); viewer.scene.requestRender() } }
-  }, [weatherField])
+  }, [weatherField, viewerVersion, lightMap])
 
   useEffect(() => {
     if (weatherOverlay.current) weatherOverlay.current.alpha = weatherOpacity
@@ -286,9 +313,17 @@ export default function App() {
 
   useEffect(() => {
     const viewer = viewerRef.current
-    if (!viewer || !weatherField || weatherField.variable !== 'wind_speed' || !showWind) return
-    return addWindParticles(viewer, weatherField, nextWind, () => windFraction.current, windDensity)
-  }, [weatherField, nextWind, showWind, windDensity])
+    if (!viewer || busy || !weatherField || weatherField.variable !== 'wind_speed' || !showWind) return
+    return addWindParticles(viewer, weatherField, nextWind, () => windFraction.current, lightMap ? Math.min(40, windDensity) : windDensity)
+  }, [busy, weatherField, nextWind, showWind, windDensity, viewerVersion, lightMap])
+
+  useEffect(() => {
+    const viewer = viewerRef.current
+    if (!viewer) return
+    viewer.scene.screenSpaceCameraController.enableInputs = !busy
+    if (busy) viewer.camera.cancelFlight()
+    viewer.scene.requestRender()
+  }, [busy, viewerVersion, lightMap])
 
   useEffect(() => {
     if (layer === 'terrain') { setWeatherField(null); return }
@@ -333,7 +368,7 @@ export default function App() {
       if (viewer && !viewer.isDestroyed()) fronts.current.forEach(group => group.forEach(e => viewer.entities.remove(e)))
       fronts.current.clear()
     }
-  }, [simulation, comparison, arrivalVisible])
+  }, [simulation, comparison, arrivalVisible, viewerVersion, lightMap])
 
   useEffect(() => {
     const viewer = viewerRef.current
@@ -375,7 +410,7 @@ export default function App() {
       cache.get(oldest)!.forEach(e => viewer.entities.remove(e)); cache.delete(oldest)
     }
     viewer.scene.requestRender()
-  }, [simulation, comparison, frameIndex, arrivalVisible])
+  }, [simulation, comparison, frameIndex, arrivalVisible, viewerVersion, lightMap])
 
   const scenarioId = simulation?.id
   useEffect(() => {
@@ -399,7 +434,7 @@ export default function App() {
       viewer.scene.requestRender()
     }).catch((error: Error) => { if (!abort.signal.aborted) setNotice(error.message) })
     return () => { abort.abort(); if (!viewer.isDestroyed()) entities.forEach(entity => viewer.entities.remove(entity)) }
-  }, [arrivalVisible, scenarioId, replayMode, replayId])
+  }, [arrivalVisible, scenarioId, replayMode, replayId, viewerVersion, lightMap])
 
   useEffect(() => {
     const viewer = viewerRef.current
@@ -408,7 +443,7 @@ export default function App() {
       position: Cesium.Cartesian3.fromDegrees(lon, lat), point: { pixelSize: 6, color: Cesium.Color.GOLD, outlineColor: Cesium.Color.BLACK, outlineWidth: 1, heightReference: Cesium.HeightReference.CLAMP_TO_GROUND },
     }))
     return () => { if (!viewer.isDestroyed()) points.forEach(p => viewer.entities.remove(p)) }
-  }, [hotspots])
+  }, [hotspots, viewerVersion, lightMap])
 
   const inDomain = !!domain && selection.lat >= domain.bounds.south && selection.lat <= domain.bounds.north && selection.lon >= domain.bounds.west && selection.lon <= domain.bounds.east
   const selectedWeather = weatherField ? (() => {
@@ -441,8 +476,21 @@ export default function App() {
     setTour(step => step === 3 ? 4 : step)
   }
 
+  function beginWork(kind: 'scenario' | 'comparison' | null) {
+    // Lock immediately; a second event can arrive before React disables the button.
+    if (busyRef.current) return false
+    busyRef.current = true
+    setBusy(true); setOperation(kind); setPlaying(false); setNotice('')
+    return true
+  }
+
+  function finishWork() {
+    busyRef.current = false
+    setBusy(false); setOperation(null)
+  }
+
   async function refreshWeather() {
-    setBusy(true); setNotice('Consultando las condiciones meteorológicas…')
+    if (!beginWork(null)) return
     try {
       if (source === 'gfs_27km') {
         const result = await api<{ shape: number[]; valid_from: string; valid_to: string }>('/api/v1/weather/gfs-grid/refresh', { method: 'POST' })
@@ -458,11 +506,11 @@ export default function App() {
       setWeatherOffset(result.metadata.forecast_start_index); setWeatherCount(Math.min(24, result.metadata.prediction_shape[0] - result.metadata.forecast_start_index)); setWeatherHour(0)
       setNotice('El pronóstico de IA está listo para explorar en el mapa.')
     } catch (error) { setNotice((error as Error).message) }
-    finally { setBusy(false) }
+    finally { finishWork() }
   }
 
   async function runScenario() {
-    setBusy(true); setOperation('scenario'); setNotice('')
+    if (!inDomain || (source === 'ai_3km' && !ready?.model_available) || !beginWork('scenario')) return
     try {
       const result = await api<SimResult>('/api/v1/simulations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ latitude: selection.lat, longitude: selection.lon, duration_hours: hours, source, model: fireModel }) })
       setWeatherDeltas([])
@@ -472,12 +520,11 @@ export default function App() {
       setResultType('Completado'); setResultDraft(draft); setArrivalVisible(false); setPlaying(false); fitScenario(result)
       api<SavedScenario[]>('/api/v1/simulations').then(setSavedScenarios).catch(() => {})
     } catch (error) { setNotice((error as Error).message) }
-    finally { setBusy(false); setOperation(null) }
+    finally { finishWork() }
   }
 
   async function runComparison() {
-    if (!canCompare) return
-    setBusy(true); setOperation('comparison'); setNotice('')
+    if (!canCompare || !beginWork('comparison')) return
     try {
       const result = await api<ComparisonResult & { replay_id: string }>('/api/v1/comparisons/gfs-v19', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -491,7 +538,7 @@ export default function App() {
       setResultType('Comparación'); setResultDraft(draft); setArrivalVisible(false); fitScenario(result.gfs)
       api<SavedScenario[]>('/api/v1/simulations').then(setSavedScenarios).catch(() => {})
     } catch (error) { setNotice((error as Error).message) }
-    finally { setBusy(false); setOperation(null) }
+    finally { finishWork() }
   }
 
   async function openReplay(requestedId = replayInput) {
@@ -521,7 +568,7 @@ export default function App() {
       <button className="source-button" onClick={() => setRightOpen(v => !v)}>Fuentes y supuestos</button>
     </header>
     <section className={`workspace ${rightOpen ? '' : 'no-info'} ${controlsOpen ? '' : 'no-controls'}`}>
-      {controlsOpen && <aside className="control-panel">
+      {controlsOpen && <aside className="control-panel" inert={busy}>
         {panelMode === 'setup' ? <>
           <div className="section-kicker">CONFIGURA TU ESCENARIO</div>
           <h1>¿Dónde comienza el incendio?</h1>
@@ -554,9 +601,9 @@ export default function App() {
           {!signature && comparisonAction(true)}
           <button className="primary-action" onClick={() => { setPanelMode('setup'); setNotice('El resultado anterior seguirá en el mapa mientras configuras otro escenario.') }}>Configurar otro escenario</button>
         </div>}
-        {operation && <div className="notice" role="status" aria-live="polite"><strong>{operation === 'comparison' ? 'Comparando ambos pronósticos…' : 'La simulación está en curso…'}</strong><p>El proceso consulta las condiciones meteorológicas, prepara el terreno, calcula la propagación y prepara los resultados. Puede tardar unos minutos si el pronóstico todavía no está listo.</p></div>}
         {notice && <div className="notice" role="status">{notice}</div>}
         <details className="advanced"><summary>Opciones avanzadas</summary>
+          <label className="map-quality"><input type="checkbox" checked={lightMap} onChange={e => setLightMap(e.target.checked)} /> Modo gráfico ligero</label>
           <button className="text-action" disabled={busy} onClick={() => { setSource('technical'); setPanelMode('setup') }}>Usar modo sintético</button>
           <label htmlFor="fire-model">Motor de propagación</label><select id="fire-model" value={fireModel} disabled={busy} onChange={e => setFireModel(e.target.value as 'Rothermel' | 'WindDriven')}><option value="Rothermel">Rothermel · habitual</option><option value="WindDriven">WindDriven · diagnóstico</option></select>
           {source !== 'technical' && <button className="text-action" onClick={refreshWeather} disabled={busy || !inDomain || (source === 'ai_3km' && !ready?.model_available)}>Explorar el pronóstico sin simular</button>}
@@ -574,14 +621,24 @@ export default function App() {
         <div className="panel-bottom">Herramienta experimental. No usar para evacuación ni combate.</div>
       </aside>}
 
-      <div className="map-column">
-        <div className="map-toolbar">
+      <div className="map-column" data-calculating={busy}>
+        <div className="map-toolbar" inert={busy}>
           <div className="layer-switch" aria-label="Capas"><button className={layer === 'terrain' ? 'active' : ''} onClick={() => setLayer('terrain')}>Terreno</button><button className={layer === 'temperature' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('temperature')}>Temperatura</button><button className={layer === 'humidity' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('humidity')}>Humedad</button><button className={layer === 'vpd' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('vpd')}>Sequedad del aire</button><button className={layer === 'wind' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('wind')}>Viento</button></div>
           {weatherField && <div className="map-resolution">~{weatherField.resolution_km} km</div>}
           {layer === 'wind' && <button className="source-button" onClick={() => setShowWind(v => !v)}>{showWind ? 'Ocultar viento' : 'Mostrar viento'}</button>}
           <button className="source-button" onClick={() => { ++framing.current; if (viewerRef.current) regionalView(viewerRef.current) }}>Vista regional</button>
         </div>
         <div className="map" ref={mapRef} data-tour-focus={tour === 1} />
+        {busy && <div className="processing-cover">
+          <div className="processing-message" role="status">
+            <strong>{operation === 'comparison' ? 'Comparando ambos pronósticos…' : operation === 'scenario' ? 'Calculando la propagación…' : 'Preparando el pronóstico…'}</strong>
+            <p>El mapa está en pausa. Podrás usarlo de nuevo cuando termine el cálculo.</p>
+          </div>
+        </div>}
+        {mapProblem && <div className="map-recovery" role="alert">
+          <strong>Mapa 3D interrumpido</strong><p>{mapProblem}</p>
+          <button className="primary-action" onClick={() => { setLightMap(true); setViewerVersion(v => v + 1) }}>Reiniciar mapa en modo ligero</button>
+        </div>}
         <button className="map-compass" title="Clic: norte · Flechas: girar o inclinar" aria-label="Restablecer norte" onClick={() => { if (viewerRef.current) orientView(viewerRef.current, 0) }} onKeyDown={event => {
           const viewer = viewerRef.current
           if (!viewer || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
@@ -595,7 +652,7 @@ export default function App() {
         {arrivalVisible && simulation && <div className="map-legend"><div className="arrival-steps">{arrivalColors.map((color, i) => { const total = simulation.frames.at(-1)?.elapsed_seconds ?? 0; return <span key={color} style={{ '--swatch': color } as React.CSSProperties}>{durationLabel(Math.round(total * i / 6))}–{durationLabel(Math.round(total * (i + 1) / 6))}</span> })}</div>Primer instante en que una zona queda dentro del perímetro simulado.</div>}
         {weatherField && !arrivalVisible && <div className="map-legend"><div className={`legend-ramp ${weatherField.variable}`} /><div>{Math.min(...weatherField.values.flat()).toFixed(1)}–{Math.max(...weatherField.values.flat()).toFixed(1)} {weatherField.unit}</div>{weatherField.variable === 'VPD' && <details><summary>¿Qué es la sequedad del aire?</summary><p>Indica qué tan seco está el aire. No mide directamente la humedad de la vegetación.</p></details>}</div>}
         <div className="map-caption"><span>Esri World Imagery · atribución en el mapa</span><span>{layer === 'terrain' ? terrainStatus : weatherField ? `${({ wind_speed: 'Viento', VPD: 'Sequedad del aire', T: 'Temperatura', RH: 'Humedad' } as Record<string,string>)[weatherField.variable]} · ${simulationTime(weatherField.time, 0).split(' · ')[0]} · ~${weatherField.resolution_km} km` : 'Cargando la capa del pronóstico…'}</span></div>
-        <div className="timeline" data-tour-focus={tour === 4}>
+        <div className="timeline" data-tour-focus={tour === 4} inert={busy}>
           <button className="play-button" disabled={!simulated} onClick={() => { setPlaying(v => !v); setExplored(true) }} aria-label={playing ? 'Pausar' : 'Reproducir'}>{playing ? 'Ⅱ' : '▶'}</button>
           <button className="play-button" disabled={!simulated} onClick={() => { setPlaying(false); setFrameIndex(0) }} aria-label="Reiniciar">↺</button>
           <span className="time-current">{simulation ? `${durationLabel(currentSeconds, simulation.mode === 'technical_synthetic')} / ${durationLabel(simulation.frames.at(-1)?.elapsed_seconds ?? 0, simulation.mode === 'technical_synthetic')} h` : '—:—'}</span>

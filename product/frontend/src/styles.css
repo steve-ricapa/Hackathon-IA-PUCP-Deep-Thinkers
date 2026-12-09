@@ -1,6 +1,15 @@
 @import "tailwindcss";
 @import "cesium/Build/Cesium/Widgets/widgets.css";
 
+.map-recovery { position: absolute; z-index: 6; left: 50%; top: 55%; transform: translate(-50%, -50%); width: min(340px, calc(100% - 24px)); padding: 16px; border: 1px solid #dbe4ed; border-radius: 8px; background: white; color: #172c41; }
+.map-recovery p { margin: 6px 0 12px; font-size: 13px; }
+.map-quality { display: block; margin-top: 9px; }
+.processing-cover { position: absolute; inset: 43px 0 48px; z-index: 7; display: grid; place-items: center; padding: 12px; background: #132a3e26; cursor: progress; }
+.processing-message { width: min(320px, 100%); padding: 15px; border: 1px solid #dbe4ed; border-radius: 8px; background: white; color: #172c41; }
+.processing-message p { margin: 4px 0 0; font-size: 12px; }
+.map-column[data-calculating="true"] :is(.map-compass,.arrival-toggle,.map-recovery,.welcome-tour) { visibility: hidden; }
+.control-panel[inert] { opacity: .72; }
+
 .welcome-tour { position: absolute; z-index: 4; top: 58px; right: 62px; width: min(354px, calc(100% - 76px)); padding: 19px; border: 1px solid #dbe4ed; border-radius: 12px; background: #fff; color: #172c41; box-shadow: 0 6px 24px #0c23333b; }
 .welcome-tour.tour-step-4 { top: auto; bottom: 58px; right: 14px; }
 .welcome-tour h2 { margin: 7px 0; font-size: 19px; line-height: 1.2; font-weight: 650; }
