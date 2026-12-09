@@ -5,8 +5,8 @@ Piloto para explorar cómo cambia la propagación simulada al usar distintas fue
 ## Abrir el piloto
 
 1. Abre `http://localhost:8080`. La vista regional de Huaraz usa imágenes Esri sobre el DSM Copernicus GLO-30 corregido a altura elipsoidal con EGM2008.
-2. Con el modelo listo, selecciona **Modelo · ~3 km** y **Actualizar GFS e inferencia IA**. Elige una capa meteorológica o ejecuta el escenario experimental.
-3. Usa **Comparar GFS vs. IA v19** para ejecutar ambos escenarios sobre el mismo paisaje con el mismo lote GFS. Para repetir una comparación sin solicitar meteorología, abre `http://localhost:8080/?demo=<id>` o pega el identificador en **Reproducción local**. El mapa satelital sigue necesitando conexión.
+2. En la primera visita puedes seguir el recorrido o explorar por tu cuenta. **Cómo usar** lo vuelve a abrir. Elige un punto en el mapa, la duración y el pronóstico, y pulsa **Simular propagación**. El panel muestra los resultados cuando termina; **Configurar otro escenario** conserva el resultado visible mientras eliges otro punto.
+3. Usa **Comparar ambos pronósticos** para ejecutar ambos escenarios sobre el mismo paisaje con el mismo lote GFS. Para repetir una comparación sin solicitar meteorología, abre `http://localhost:8080/?demo=<id>` o pega el identificador en **Abrir resultados guardados**. Las URLs de demo no abren automáticamente el recorrido. El mapa satelital sigue necesitando conexión.
 
 ## Inicio tras la autorización de ejecución
 

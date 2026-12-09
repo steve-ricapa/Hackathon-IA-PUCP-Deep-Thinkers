@@ -3,6 +3,7 @@ import * as Cesium from 'cesium'
 import { createGeoViewer, installViewport, orientView, regionalView, setRealTerrain } from './geoViewer'
 import { addWindParticles } from './windParticles'
 import { replayWeather, type WeatherArchive } from './replayWeather'
+import WelcomeTour, { initialTour, rememberTour } from './WelcomeTour'
 
 type Domain = { bounds: { south: number; north: number; west: number; east: number }; model_grid: { rows: number; cols: number } }
 type Readiness = { ready: boolean; model_available: boolean; engine_available: boolean; missing: string[]; engine: string; warning: string }
@@ -30,7 +31,17 @@ const simulationTime = (start: string | undefined, elapsed: number) => {
 const api = async <T,>(url: string, init?: RequestInit): Promise<T> => {
   const response = await fetch(url, init)
   const body = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(response.status === 422 && typeof body.detail === 'string' ? body.detail : 'No se pudo completar la operación. Intenta de nuevo.')
+  if (!response.ok) {
+    const detail = typeof body.detail === 'string' ? body.detail : ''
+    if (response.status === 422) {
+      if (/clase WorldCover no combustible/.test(detail)) throw new Error('No podemos iniciar el escenario aquí: la cobertura está clasificada como no combustible. Elige otro punto del mapa.')
+      if (/dominio|grilla|UTM/.test(detail)) throw new Error('Este punto está fuera de la zona que podemos simular. Elige un punto más cerca de Huaraz.')
+      if (/horizonte|pronóstico horario/.test(detail)) throw new Error('El pronóstico no cubre toda esa duración. Elige menos horas e inténtalo de nuevo.')
+      if (/únicamente Rothermel/.test(detail)) throw new Error('Este lugar solo admite el motor habitual. Selecciona Rothermel en las opciones avanzadas.')
+      throw new Error('No se pudo usar esta configuración. Revisa el punto de inicio y la duración.')
+    }
+    throw new Error('No se pudo completar la operación. Intenta de nuevo.')
+  }
   return body as T
 }
 
@@ -84,16 +95,43 @@ export default function App() {
   const [terrainStatus, setTerrainStatus] = useState('Cargando configuración de terreno…')
   const [showWind, setShowWind] = useState(true)
   const [windDensity, setWindDensity] = useState(100)
+  const [tour, setTour] = useState(initialTour)
+  const [picked, setPicked] = useState(false)
+  const [explored, setExplored] = useState(false)
+  const [panelMode, setPanelMode] = useState<'setup' | 'result'>('setup')
+  const [operation, setOperation] = useState<'scenario' | 'comparison' | null>(null)
+  const [archivedLayers, setArchivedLayers] = useState(false)
+  const helpRef = useRef<HTMLButtonElement>(null)
   const draft = JSON.stringify([selection.lat, selection.lon, source, source === 'technical' ? 0 : hours, fireModel])
   const simulated = !!simulation?.frames.length
   const previousResult = !!resultDraft && resultDraft !== draft
+
+  function goToTour(step: number) {
+    setTour(step)
+    if (step > 0) rememberTour('started')
+    if (step === 2 || step === 3 || step === 5) {
+      setControlsOpen(true)
+      if (step !== 5 || signature) setPanelMode('setup')
+    }
+  }
+
+  function closeTour(completed: boolean) {
+    rememberTour(completed ? 'completed' : 'dismissed')
+    setTour(null)
+    helpRef.current?.focus({ preventScroll: true })
+  }
+
+  useEffect(() => {
+    if (tour !== 2 && tour !== 3 && tour !== 5) return
+    document.querySelector<HTMLElement>('[data-tour-focus="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [tour, panelMode, controlsOpen])
 
   useEffect(() => {
     let alive = true
     Promise.all([
       api<Domain>('/api/v1/domain'),
       api<Readiness>('/api/v1/readiness'),
-    ]).then(([d, r]) => { if (alive) { setDomain(d); setReady(r); if (r.model_available) setSource(s => s === 'technical' ? 'ai_3km' : s) } })
+    ]).then(([d, r]) => { if (alive) { setDomain(d); setReady(r); if (!r.model_available) setSource(s => s === 'ai_3km' ? 'gfs_27km' : s) } })
       .catch((error: Error) => { if (alive) setNotice(error.message) })
     return () => { alive = false }
   }, [])
@@ -127,7 +165,7 @@ export default function App() {
       setSignature(''); setComparison(null)
       setReplayMode(false); setReplayId('')
       setSimulation(result); setFrameIndex(0);  setPlaying(false)
-      setResultType('Guardado'); setResultDraft(''); setArrivalVisible(false); fitScenario(result); setNotice('Resultado guardado · no se recalculó la simulación.')
+      presentResult(result); setResultType('Guardado'); setResultDraft(''); setArrivalVisible(false); fitScenario(result); setNotice('Abriste un resultado guardado. No se volvió a calcular.')
     } catch (error) { setNotice((error as Error).message) }
   }
 
@@ -163,6 +201,7 @@ export default function App() {
       if (!point) return
       const c = Cesium.Cartographic.fromCartesian(point)
       setSelection({ lat: Cesium.Math.toDegrees(c.latitude), lon: Cesium.Math.toDegrees(c.longitude) })
+      setPicked(true)
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
     viewerRef.current = viewer
     return () => { abortTerrain.abort(); disposeViewport(); removeTerrainError?.(); handler.destroy(); viewer.destroy(); viewerRef.current = null }
@@ -234,7 +273,7 @@ export default function App() {
   }, [weatherOpacity, weatherField])
 
   useEffect(() => {
-    if (replayMode || layer !== 'wind' || !weatherField || weatherHour >= weatherCount - 1) { setNextWind(null); return }
+    if (archivedLayers || layer !== 'wind' || !weatherField || weatherHour >= weatherCount - 1) { setNextWind(null); return }
     const abort = new AbortController()
     const endpoint = weatherSource === 'gfs' ? '/api/v1/weather/gfs-grid/field' : '/api/v1/weather/field'
     api<WeatherField>(`${endpoint}?variable=wind_speed&time_index=${weatherHour + 1 + weatherOffset}`, { signal: abort.signal })
@@ -243,7 +282,7 @@ export default function App() {
         setNextWind(parse(next.time) - parse(weatherField.time) === 3600000 && JSON.stringify(next.latitudes) === JSON.stringify(weatherField.latitudes) && JSON.stringify(next.longitudes) === JSON.stringify(weatherField.longitudes) ? next : null)
       }).catch(() => { if (!abort.signal.aborted) setNextWind(null) })
     return () => abort.abort()
-  }, [layer, weatherField, weatherHour, weatherCount, weatherSource, weatherOffset, replayMode])
+  }, [layer, weatherField, weatherHour, weatherCount, weatherSource, weatherOffset, archivedLayers])
 
   useEffect(() => {
     const viewer = viewerRef.current
@@ -253,8 +292,8 @@ export default function App() {
 
   useEffect(() => {
     if (layer === 'terrain') { setWeatherField(null); return }
-    if (replayMode) {
-      const archived = (weatherSource === 'ai' ? comparison : simulation)?.weather
+    if (archivedLayers) {
+      const archived = (comparison && weatherSource === 'ai' ? comparison : simulation)?.weather
       const elapsed = simulation?.frames[frameIndex]?.elapsed_seconds ?? 0
       const index = Math.min(Math.floor(elapsed / 3600), (archived?.times_used?.length ?? 1) - 1)
       const time = archived?.times_used?.[index]
@@ -269,7 +308,7 @@ export default function App() {
     api<WeatherField>(`${endpoint}?variable=${variable}&time_index=${weatherOffset + weatherHour}`, { signal: abort.signal })
       .then(field => { if (!abort.signal.aborted) setWeatherField(field) }).catch((error: Error) => { if (!abort.signal.aborted) { setWeatherField(null); setNotice(error.message) } })
     return () => abort.abort()
-  }, [layer, weatherAvailable, weatherSource, weatherHour, weatherOffset, replayMode, simulation, comparison, replayMode ? Math.floor((simulation?.frames[frameIndex]?.elapsed_seconds ?? 0) / 3600) : 0])
+  }, [layer, weatherAvailable, weatherSource, weatherHour, weatherOffset, archivedLayers, simulation, comparison, archivedLayers ? Math.floor((simulation?.frames[frameIndex]?.elapsed_seconds ?? 0) / 3600) : 0])
 
   useEffect(() => {
     if (!playing || !simulation) return
@@ -280,13 +319,13 @@ export default function App() {
   }, [playing, simulation, playbackRate])
 
   useEffect(() => {
-    if (replayMode || !simulation || !weatherAvailable || !simulation.weather?.time || !weatherField) return
+    if (archivedLayers || !simulation || !weatherAvailable || !simulation.weather?.time || !weatherField) return
     if ((simulation.mode === 'gfs_experimental' && weatherSource !== 'gfs') || (simulation.mode === 'ai_v19_experimental' && weatherSource !== 'ai')) return
     const hour = Math.min(weatherCount - 1, Math.floor((simulation.frames[frameIndex]?.elapsed_seconds ?? 0) / 3600))
     // Only synchronize when both layers refer to the same initial forecast.
     if (weatherHour === 0 && weatherField.time !== simulation.weather.time) return
     setWeatherHour(hour)
-  }, [simulation, frameIndex, weatherAvailable, weatherCount, weatherHour, weatherField, weatherSource, replayMode])
+  }, [simulation, frameIndex, weatherAvailable, weatherCount, weatherHour, weatherField, weatherSource, archivedLayers])
 
   useEffect(() => {
     const viewer = viewerRef.current
@@ -387,43 +426,58 @@ export default function App() {
     return hour ? [hour.u_mean_ms, hour.v_mean_ms] : seconds <= 3600 && w ? [w.u_mean_ms ?? w.u_ms, w.v_mean_ms ?? w.v_ms] : undefined
   }
   const windA = simulation && windAt(simulation, currentSeconds), windB = comparison && windAt(comparison, currentSeconds)
+  const maxHours = 24 // API and engine limit; both launch actions request a 24-hour forecast.
+  const windSpeed = (wind?: (number | undefined)[] | null) => wind?.[0] !== undefined && wind[1] !== undefined ? `${(Math.hypot(wind[0], wind[1]) * 3.6).toFixed(1)} km/h` : null
+  const canCompare = inDomain && !busy && !!ready?.model_available && source !== 'technical' && fireModel === 'Rothermel'
+  const comparisonAction = (result = false) => <button className="text-action compare-action" data-tour-focus={tour === 5} disabled={result ? busy || !!signature : !canCompare} onClick={() => {
+    if (result && (!resultDraft || previousResult || !canCompare)) { setPanelMode('setup'); return }
+    void runComparison()
+  }}>{signature && result ? 'Comparación en el mapa' : 'Comparar ambos pronósticos'}</button>
+
+  function presentResult(result: SimResult) {
+    setPanelMode('result'); setExplored(false)
+    setArchivedLayers(!!result.weather?.archive); setWeatherAvailable(!!result.weather?.archive)
+    setWeatherSource(result.mode === 'ai_v19_experimental' ? 'ai' : 'gfs'); setLayer('terrain')
+    setTour(step => step === 3 ? 4 : step)
+  }
 
   async function refreshWeather() {
-    setBusy(true); setNotice('Consultando GFS y preparando meteorología…')
+    setBusy(true); setNotice('Consultando las condiciones meteorológicas…')
     try {
       if (source === 'gfs_27km') {
         const result = await api<{ shape: number[]; valid_from: string; valid_to: string }>('/api/v1/weather/gfs-grid/refresh', { method: 'POST' })
-        setWeatherSource('gfs'); setWeatherCount(result.shape[0]!); setWeatherOffset(0); setWeatherHour(0); setWeatherAvailable(true); setLayer('temperature'); setReplayMode(false)
-        setNotice(`GFS convencional · ${result.valid_from}–${result.valid_to} UTC · grilla 17×13 de ~27 km. No es salida IA.`)
+        setWeatherSource('gfs'); setWeatherCount(result.shape[0]!); setWeatherOffset(0); setWeatherHour(0); setWeatherAvailable(true); setLayer('temperature'); setArchivedLayers(false)
+        setNotice('El pronóstico convencional está listo para explorar en el mapa.')
         return
       }
       const result = await api<{ metadata: { valid_from: string; valid_to: string; latency_seconds: number; forecast_start_index: number; prediction_shape: number[] }; cached: boolean }>('/api/v1/weather/refresh?hours=24', { method: 'POST' })
       setWeatherAvailable(true)
-      setReplayMode(false)
+      setArchivedLayers(false)
       setWeatherSource('ai')
       setLayer('temperature')
       setWeatherOffset(result.metadata.forecast_start_index); setWeatherCount(Math.min(24, result.metadata.prediction_shape[0] - result.metadata.forecast_start_index)); setWeatherHour(0)
-      setNotice(`Meteorología de modelo lista · ${result.metadata.valid_from}–${result.metadata.valid_to} UTC · ${result.cached ? 'caché' : `${result.metadata.latency_seconds.toFixed(1)} s de inferencia`}`)
+      setNotice('El pronóstico de IA está listo para explorar en el mapa.')
     } catch (error) { setNotice((error as Error).message) }
     finally { setBusy(false) }
   }
 
   async function runScenario() {
-    setBusy(true); setNotice('Validando recursos y configuración…')
+    setBusy(true); setOperation('scenario'); setNotice('')
     try {
       const result = await api<SimResult>('/api/v1/simulations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ latitude: selection.lat, longitude: selection.lon, duration_hours: hours, source, model: fireModel }) })
       setWeatherDeltas([])
       setIntersections([])
       setSignature(''); setComparison(null); setReplayId(''); setReplayMode(false)
-      setSimulation(result); setFrameIndex(0);  setNotice(source === 'technical' ? 'Prueba técnica sintética completada · no es un pronóstico.' : `Escenario experimental ${source === 'ai_3km' ? 'IA v19' : 'GFS'} completado · no es un pronóstico.`)
+      setSimulation(result); setFrameIndex(0); presentResult(result)
       setResultType('Completado'); setResultDraft(draft); setArrivalVisible(false); setPlaying(false); fitScenario(result)
       api<SavedScenario[]>('/api/v1/simulations').then(setSavedScenarios).catch(() => {})
     } catch (error) { setNotice((error as Error).message) }
-    finally { setBusy(false) }
+    finally { setBusy(false); setOperation(null) }
   }
 
   async function runComparison() {
-    setBusy(true); setNotice('Ejecutando comparación con la misma configuración física…')
+    if (!canCompare) return
+    setBusy(true); setOperation('comparison'); setNotice('')
     try {
       const result = await api<ComparisonResult & { replay_id: string }>('/api/v1/comparisons/gfs-v19', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -433,12 +487,11 @@ export default function App() {
       setWeatherDeltas(result.weather_differences)
       setIntersections(result.intersections)
       setSignature(result.signature)
-      setReplayId(result.replay_id); setReplayMode(false)
-      setNotice(`Comparación GFS/IA v19 · firma ${result.signature.slice(0, 16)}… · diferencias no implican mayor precisión.`)
+      setReplayId(result.replay_id); setReplayMode(false); presentResult(result.gfs)
       setResultType('Comparación'); setResultDraft(draft); setArrivalVisible(false); fitScenario(result.gfs)
       api<SavedScenario[]>('/api/v1/simulations').then(setSavedScenarios).catch(() => {})
     } catch (error) { setNotice((error as Error).message) }
-    finally { setBusy(false) }
+    finally { setBusy(false); setOperation(null) }
   }
 
   async function openReplay(requestedId = replayInput) {
@@ -448,9 +501,9 @@ export default function App() {
       const { comparison: record } = await api<{ comparison: ComparisonResult }>(`/api/v1/replays/${id}`)
       setSimulation(record.gfs); setComparison(record.ai); setSignature(record.signature)
       setIntersections(record.intersections); setWeatherDeltas(record.weather_differences); setReplayId(id)
-      setReplayMode(true); setWeatherAvailable(true); setWeatherSource('gfs'); setLayer('terrain')
-       setFrameIndex(0); setPlaying(false); setNotice('Reproducción almacenada · sin inferencia en tiempo real.')
-      setLayer('terrain'); setResultType('Comparación guardada'); setResultDraft(''); setArrivalVisible(false); fitScenario(record.gfs)
+      setReplayMode(true); presentResult(record.gfs)
+      setFrameIndex(0); setPlaying(false); setNotice('Estás viendo una comparación guardada, sin volver a calcularla.')
+      setResultType('Comparación guardada'); setResultDraft(''); setArrivalVisible(false); fitScenario(record.gfs)
     } catch (error) { setNotice((error as Error).message) }
   }
 
@@ -459,55 +512,76 @@ export default function App() {
     if (demo) { setReplayInput(demo); void openReplay(demo) }
   }, [])
 
-  return <main className="app-shell">
+  return <main className="app-shell" data-tour-step={tour ?? undefined}>
     <header className="topbar">
       <div className="product-title">Simulador de incendios forestales</div>
-      <div className="top-meta"><span>Áncash · Perú</span><i />{ready?.model_available ? <span className="status-dot">Modelo listo</span> : <span className="status-muted">Modelo incompleto</span>}</div>
+      <div className="top-meta"><span>Áncash · Perú</span></div>
       <button className="top-toggle" onClick={() => setControlsOpen(v => !v)} aria-expanded={controlsOpen}>Escenario</button>
+      <button className="source-button help-button" ref={helpRef} aria-expanded={tour !== null} onClick={() => { if (tour !== null) closeTour(false); else { setPicked(false); setExplored(false); goToTour(0) } }}>Cómo usar</button>
       <button className="source-button" onClick={() => setRightOpen(v => !v)}>Fuentes y supuestos</button>
     </header>
     <section className={`workspace ${rightOpen ? '' : 'no-info'} ${controlsOpen ? '' : 'no-controls'}`}>
       {controlsOpen && <aside className="control-panel">
-        <div className="section-kicker">ESCENARIO</div>
-        <h1>Explorar propagación</h1>
-        <p className="subtle">Elige una ubicación en el mapa para definir el punto hipotético de inicio.</p>
-        <div className="field-row"><label>Centro del escenario</label><span>{selection.lat.toFixed(4)}°, {selection.lon.toFixed(4)}°</span></div>
-        <div className="field-row"><label>Fuente meteorológica</label></div>
-        <div className="segmented" role="group" aria-label="Fuente meteorológica">
-          <button className={source === 'gfs_27km' ? 'selected' : ''} onClick={() => setSource('gfs_27km')}>GFS · ~27 km</button>
-          <button className={source === 'ai_3km' ? 'selected' : ''} onClick={() => setSource('ai_3km')}>Modelo · ~3 km</button>
-        </div>
-        {source === 'technical' ? <div className="field-row"><label>Duración de prueba</label><span>6 minutos</span></div> : <><div className="field-row"><label htmlFor="duration">Horizonte</label><span>{hours} horas</span></div>
-        <input id="duration" className="range" type="range" min="1" max="24" value={hours} onChange={e => setHours(Number(e.target.value))} /></>}
-        <details className="advanced"><summary>Opciones técnicas</summary><button className="text-action" onClick={() => setSource('technical')}>Modo sintético</button><label htmlFor="fire-model">Motor de propagación</label><select id="fire-model" value={fireModel} onChange={e => setFireModel(e.target.value as 'Rothermel' | 'WindDriven')}><option value="Rothermel">Rothermel · experimental</option><option value="WindDriven">WindDriven · diagnóstico</option></select><p>En el piloto de Huaraz, Rothermel usa Copernicus DSM y cobertura WorldCover de 2021; fuera del piloto se usa el DEM oficial y combustible uniforme. Correspondencia de combustible supuesta y no calibrada; T y RH no intervienen en la propagación.</p></details>
-        <button className="primary-action" disabled={!inDomain || busy || (source === 'ai_3km' && !ready?.model_available)} onClick={runScenario}>{busy ? 'Preparando…' : source === 'technical' ? 'Ejecutar prueba técnica' : source === 'ai_3km' ? 'Ejecutar escenario IA v19' : 'Ejecutar escenario GFS'}</button>
-        <button className="text-action" disabled={!inDomain || busy || !ready?.model_available} onClick={runComparison}>Comparar GFS vs. IA v19</button>
-        {!inDomain && <div className="inline-warning">Ubicación fuera del dominio de la IA. El área no se extrapola.</div>}
-        {ready && !ready.model_available && <div className="inline-warning">La meteorología IA todavía no está preparada.</div>}
-        {source !== 'technical' && <button className="text-action" onClick={refreshWeather} disabled={busy || !inDomain}>{source === 'gfs_27km' ? 'Consultar GFS convencional' : 'Actualizar GFS e inferencia IA'}</button>}
-        {weatherAvailable && <div>{!replayMode && <><div className="field-row"><label htmlFor="weather-hour">Hora meteorológica · {weatherSource === 'gfs' ? 'GFS' : 'IA'}</label><span>{weatherField?.time ?? 'UTC'}</span></div><input id="weather-hour" className="range" type="range" min="0" max={weatherCount - 1} value={weatherHour} onChange={e => setWeatherHour(Number(e.target.value))} /></>}<label htmlFor="weather-opacity">Transparencia</label><input id="weather-opacity" className="range" type="range" min="0.1" max="0.8" step="0.05" value={weatherOpacity} onChange={e => setWeatherOpacity(Number(e.target.value))} /></div>}
-        {layer === 'wind' && showWind && <div className="field-row"><label htmlFor="wind-density">Calidad del viento</label><select id="wind-density" value={windDensity} onChange={e => setWindDensity(Number(e.target.value))}><option value={40}>Baja</option><option value={100}>Media</option><option value={180}>Alta</option></select></div>}
-        {simulation && <div className="scenario-result"><strong>{previousResult ? 'Resultado anterior · borrador modificado' : resultType}</strong><p>Área encerrada al instante seleccionado</p><p><i style={{ background: '#ed792f' }} />{scenarioLabel(simulation.mode)} · {((simulation.frames[frameIndex]?.enclosed_area_m2 ?? 0) / 10000).toFixed(2)} ha</p>{comparisonFrame && <p><i style={{ background: '#42a5d7' }} />{scenarioLabel(comparison!.mode)} · {(comparisonFrame.enclosed_area_m2 / 10000).toFixed(2)} ha</p>}{signature && <p>La diferencia no mide precisión predictiva.</p>}</div>}
+        {panelMode === 'setup' ? <>
+          <div className="section-kicker">CONFIGURA TU ESCENARIO</div>
+          <h1>¿Dónde comienza el incendio?</h1>
+          <p className="subtle">Selecciona una ubicación sobre el mapa.</p>
+          <div className="location-label"><strong>{!domain ? 'Buscando la zona de estudio…' : inDomain ? (selection.lat >= -9.70 && selection.lat <= -9.40 && selection.lon >= -77.70 && selection.lon <= -77.40 ? 'Zona de Huaraz, Áncash' : 'Zona de estudio de Áncash') : 'Fuera de la zona de estudio'}</strong><small>{selection.lat.toFixed(4)}°, {selection.lon.toFixed(4)}°</small></div>
+          {domain && !inDomain && <p className="inline-warning" role="status">No podemos simular este lugar. Selecciona otro punto dentro de la zona de estudio.</p>}
+          <fieldset className="scenario-options" data-tour-focus={tour === 2} disabled={!!operation}>
+            <label className="scenario-question" htmlFor="duration">¿Cuántas horas quieres simular?</label>
+            {source === 'technical' ? <p id="duration">6 minutos · prueba técnica</p> : <select id="duration" value={hours} onChange={e => setHours(Number(e.target.value))}>{Array.from({ length: maxHours }, (_, i) => i + 1).map(h => <option value={h} key={h}>{h} {h === 1 ? 'hora' : 'horas'}</option>)}</select>}
+            <fieldset className="forecast-choices">
+              <legend>Pronóstico meteorológico</legend>
+              <label><input type="radio" name="forecast" checked={source === 'ai_3km'} disabled={!ready?.model_available} onChange={() => setSource('ai_3km')} /><span><strong>Nuestro modelo de IA — 3 km</strong><small>{ready && !ready.model_available ? 'No disponible por ahora.' : 'Representa variaciones del tiempo en zonas más pequeñas.'}</small></span></label>
+              <label><input type="radio" name="forecast" checked={source === 'gfs_27km'} onChange={() => setSource('gfs_27km')} /><span><strong>Pronóstico convencional — 27 km</strong><small>Pronóstico global GFS, con menos detalle local.</small></span></label>
+            </fieldset>
+          </fieldset>
+          <button className="primary-action" data-tour-focus={tour === 3} disabled={!inDomain || busy || (source === 'ai_3km' && !ready?.model_available)} onClick={runScenario}>{operation === 'scenario' ? 'Simulando…' : 'Simular propagación'}</button>
+          {comparisonAction()}
+          {simulation && <button className="text-action return-result" onClick={() => setPanelMode('result')}>Volver al resultado en el mapa</button>}
+        </> : simulation && <div className="result-view">
+          <div className="section-kicker">{previousResult ? 'RESULTADO ANTERIOR' : resultType}</div>
+          <h1>{comparison ? 'Compara la propagación' : 'Explora el resultado'}</h1>
+          <p className="subtle">Duración simulada: {durationLabel(simulation.frames.at(-1)?.elapsed_seconds ?? 0)} h. Usa la línea de tiempo para ver cómo cambia el frente.</p>
+          <div className="scenario-result">
+            <strong>Área encerrada en este instante</strong>
+            <p><i style={{ background: '#ed792f' }} />{scenarioLabel(simulation.mode)} · {((simulation.frames[frameIndex]?.enclosed_area_m2 ?? 0) / 10000).toFixed(2)} ha {windSpeed(windA) && <small>· viento medio {windSpeed(windA)}</small>}</p>
+            {comparisonFrame && <p><i style={{ background: '#42a5d7' }} />{scenarioLabel(comparison!.mode)} · {(comparisonFrame.enclosed_area_m2 / 10000).toFixed(2)} ha {windSpeed(windB) && <small>· viento medio {windSpeed(windB)}</small>}</p>}
+            <details><summary>¿Qué significa área encerrada?</summary><p>Es la superficie delimitada por el perímetro simulado. No equivale necesariamente a superficie quemada.</p></details>
+          </div>
+          {signature && <p className="subtle">Se usó el mismo escenario con dos pronósticos. La diferencia no indica cuál predice mejor.</p>}
+          {!signature && comparisonAction(true)}
+          <button className="primary-action" onClick={() => { setPanelMode('setup'); setNotice('El resultado anterior seguirá en el mapa mientras configuras otro escenario.') }}>Configurar otro escenario</button>
+        </div>}
+        {operation && <div className="notice" role="status" aria-live="polite"><strong>{operation === 'comparison' ? 'Comparando ambos pronósticos…' : 'La simulación está en curso…'}</strong><p>El proceso consulta las condiciones meteorológicas, prepara el terreno, calcula la propagación y prepara los resultados. Puede tardar unos minutos si el pronóstico todavía no está listo.</p></div>}
         {notice && <div className="notice" role="status">{notice}</div>}
-        <details className="advanced"><summary>Reproducción local</summary>
+        <details className="advanced"><summary>Opciones avanzadas</summary>
+          <button className="text-action" disabled={busy} onClick={() => { setSource('technical'); setPanelMode('setup') }}>Usar modo sintético</button>
+          <label htmlFor="fire-model">Motor de propagación</label><select id="fire-model" value={fireModel} disabled={busy} onChange={e => setFireModel(e.target.value as 'Rothermel' | 'WindDriven')}><option value="Rothermel">Rothermel · habitual</option><option value="WindDriven">WindDriven · diagnóstico</option></select>
+          {source !== 'technical' && <button className="text-action" onClick={refreshWeather} disabled={busy || !inDomain || (source === 'ai_3km' && !ready?.model_available)}>Explorar el pronóstico sin simular</button>}
+        </details>
+        {weatherAvailable && layer !== 'terrain' && <div>{!archivedLayers && <><div className="field-row"><label htmlFor="weather-hour">Hora del pronóstico</label><span>{weatherField?.time ?? 'UTC'}</span></div><input id="weather-hour" className="range" type="range" min="0" max={weatherCount - 1} value={weatherHour} onChange={e => setWeatherHour(Number(e.target.value))} /></>}<label htmlFor="weather-opacity">Transparencia</label><input id="weather-opacity" className="range" type="range" min="0.1" max="0.8" step="0.05" value={weatherOpacity} onChange={e => setWeatherOpacity(Number(e.target.value))} /></div>}
+        {layer === 'wind' && showWind && <div className="field-row"><label htmlFor="wind-density">Calidad del viento</label><select id="wind-density" value={windDensity} onChange={e => setWindDensity(Number(e.target.value))}><option value={40}>Baja</option><option value={100}>Media</option><option value={180}>Alta</option></select></div>}
+        {archivedLayers && comparison?.weather?.archive && <label className="archive-source">Pronóstico mostrado en el mapa <select value={weatherSource} onChange={e => setWeatherSource(e.target.value === 'ai' ? 'ai' : 'gfs')}><option value="gfs">Convencional</option><option value="ai">IA — 3 km</option></select></label>}
+        <details className="advanced"><summary>Abrir resultados guardados</summary>
           <label>Identificador <input value={replayInput} onChange={e => setReplayInput(e.target.value)} /></label>
           <button className="text-action" disabled={busy} onClick={() => void openReplay()}>Abrir reproducción</button>
           {replayId && <><a download={`${replayId}.json`} href={`/api/v1/replays/${replayId}`}>Exportar archivo privado</a></>}
-          {replayMode && <label>Meteorología almacenada <select value={weatherSource} onChange={e => setWeatherSource(e.target.value === 'ai' ? 'ai' : 'gfs')}><option value="gfs">GFS</option><option value="ai">IA v19</option></select></label>}
-        </details>
         {savedScenarios.length > 0 && <div className="field-row"><label htmlFor="saved">Simulaciones guardadas</label><select id="saved" defaultValue="" onChange={e => openScenario(e.target.value)}><option value="">Seleccionar…</option>{savedScenarios.map(s => <option key={s.id} value={s.id}>{s.created_at?.slice(0, 16)} · {scenarioLabel(s.mode)}</option>)}</select></div>}
         {simulation && savedScenarios.length > 0 && <div className="field-row"><label htmlFor="compare">Superponer escenario B</label><select id="compare" defaultValue="" onChange={e => openComparison(e.target.value)}><option value="">Ninguno</option>{savedScenarios.filter(s => s.id !== simulation.id).map(s => <option key={s.id} value={s.id}>{s.created_at?.slice(0, 16)} · {scenarioLabel(s.mode)}</option>)}</select></div>}
+        </details>
         <div className="panel-bottom">Herramienta experimental. No usar para evacuación ni combate.</div>
       </aside>}
 
       <div className="map-column">
         <div className="map-toolbar">
-          <div className="layer-switch" aria-label="Capas"><button className={layer === 'terrain' ? 'active' : ''} onClick={() => setLayer('terrain')}>Terreno</button><button className={layer === 'temperature' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('temperature')}>Temperatura</button><button className={layer === 'humidity' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('humidity')}>Humedad</button><button className={layer === 'vpd' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('vpd')}>VPD</button><button className={layer === 'wind' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('wind')}>Viento</button></div>
-          <div className="map-resolution">{weatherField ? `${weatherField.latitudes.length} × ${weatherField.longitudes.length} · ~${weatherField.resolution_km} km` : domain ? `${domain.model_grid.rows} × ${domain.model_grid.cols} · ~3 km` : 'Dominio cargando'}</div>
+          <div className="layer-switch" aria-label="Capas"><button className={layer === 'terrain' ? 'active' : ''} onClick={() => setLayer('terrain')}>Terreno</button><button className={layer === 'temperature' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('temperature')}>Temperatura</button><button className={layer === 'humidity' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('humidity')}>Humedad</button><button className={layer === 'vpd' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('vpd')}>Sequedad del aire</button><button className={layer === 'wind' ? 'active' : ''} disabled={!weatherAvailable} onClick={() => setLayer('wind')}>Viento</button></div>
+          {weatherField && <div className="map-resolution">~{weatherField.resolution_km} km</div>}
           {layer === 'wind' && <button className="source-button" onClick={() => setShowWind(v => !v)}>{showWind ? 'Ocultar viento' : 'Mostrar viento'}</button>}
           <button className="source-button" onClick={() => { ++framing.current; if (viewerRef.current) regionalView(viewerRef.current) }}>Vista regional</button>
         </div>
-        <div className="map" ref={mapRef} />
+        <div className="map" ref={mapRef} data-tour-focus={tour === 1} />
         <button className="map-compass" title="Clic: norte · Flechas: girar o inclinar" aria-label="Restablecer norte" onClick={() => { if (viewerRef.current) orientView(viewerRef.current, 0) }} onKeyDown={event => {
           const viewer = viewerRef.current
           if (!viewer || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
@@ -518,17 +592,18 @@ export default function App() {
         }}><span ref={compassRef}>▲ N</span></button>
         <div ref={scaleRef} className="map-scale" hidden />
         {simulation && <button className="arrival-toggle" aria-pressed={arrivalVisible} onClick={() => setArrivalVisible(v => !v)}>Tiempo de llegada</button>}
-        {arrivalVisible && simulation && <div className="map-legend"><div className="arrival-steps">{arrivalColors.map((color, i) => { const total = simulation.frames.at(-1)?.elapsed_seconds ?? 0; return <span key={color} style={{ '--swatch': color } as React.CSSProperties}>{durationLabel(Math.round(total * i / 6))}–{durationLabel(Math.round(total * (i + 1) / 6))}</span> })}</div>Primera inclusión en los perímetros simulados (h:min).</div>}
-        {weatherField && <div className="map-legend"><div className={`legend-ramp ${weatherField.variable}`} /><div>{weatherField.variable === 'VPD' ? 'Sequedad atmosférica · VPD ' : ''}{Math.min(...weatherField.values.flat()).toFixed(1)}–{Math.max(...weatherField.values.flat()).toFixed(1)} {weatherField.unit}</div></div>}
-        <div className="map-caption"><span>Esri World Imagery · atribución en el mapa</span><span>{layer === 'terrain' ? terrainStatus : weatherField ? `${weatherField.variable === 'wind_speed' ? 'Viento · velocidad y dirección' : weatherField.variable} · ${weatherField.time} UTC · ~${weatherField.resolution_km} km · ${weatherField.metadata.source}` : 'Capa meteorológica · esperando datos'}</span></div>
-        <div className="timeline">
-          <button className="play-button" disabled={!simulated} onClick={() => setPlaying(v => !v)} aria-label={playing ? 'Pausar' : 'Reproducir'}>{playing ? 'Ⅱ' : '▶'}</button>
+        {arrivalVisible && simulation && <div className="map-legend"><div className="arrival-steps">{arrivalColors.map((color, i) => { const total = simulation.frames.at(-1)?.elapsed_seconds ?? 0; return <span key={color} style={{ '--swatch': color } as React.CSSProperties}>{durationLabel(Math.round(total * i / 6))}–{durationLabel(Math.round(total * (i + 1) / 6))}</span> })}</div>Primer instante en que una zona queda dentro del perímetro simulado.</div>}
+        {weatherField && !arrivalVisible && <div className="map-legend"><div className={`legend-ramp ${weatherField.variable}`} /><div>{Math.min(...weatherField.values.flat()).toFixed(1)}–{Math.max(...weatherField.values.flat()).toFixed(1)} {weatherField.unit}</div>{weatherField.variable === 'VPD' && <details><summary>¿Qué es la sequedad del aire?</summary><p>Indica qué tan seco está el aire. No mide directamente la humedad de la vegetación.</p></details>}</div>}
+        <div className="map-caption"><span>Esri World Imagery · atribución en el mapa</span><span>{layer === 'terrain' ? terrainStatus : weatherField ? `${({ wind_speed: 'Viento', VPD: 'Sequedad del aire', T: 'Temperatura', RH: 'Humedad' } as Record<string,string>)[weatherField.variable]} · ${simulationTime(weatherField.time, 0).split(' · ')[0]} · ~${weatherField.resolution_km} km` : 'Cargando la capa del pronóstico…'}</span></div>
+        <div className="timeline" data-tour-focus={tour === 4}>
+          <button className="play-button" disabled={!simulated} onClick={() => { setPlaying(v => !v); setExplored(true) }} aria-label={playing ? 'Pausar' : 'Reproducir'}>{playing ? 'Ⅱ' : '▶'}</button>
           <button className="play-button" disabled={!simulated} onClick={() => { setPlaying(false); setFrameIndex(0) }} aria-label="Reiniciar">↺</button>
           <span className="time-current">{simulation ? `${durationLabel(currentSeconds, simulation.mode === 'technical_synthetic')} / ${durationLabel(simulation.frames.at(-1)?.elapsed_seconds ?? 0, simulation.mode === 'technical_synthetic')} h` : '—:—'}</span>
-          <input aria-label="Tiempo de simulación" className="range timeline-range" type="range" min="0" max={Math.max(0, (simulation?.frames.length ?? 1) - 1)} value={frameIndex} disabled={!simulated} onChange={e => { setPlaying(false); setFrameIndex(Number(e.target.value)) }} />
+          <input aria-label="Tiempo de simulación" className="range timeline-range" type="range" min="0" max={Math.max(0, (simulation?.frames.length ?? 1) - 1)} value={frameIndex} disabled={!simulated} onChange={e => { setPlaying(false); setFrameIndex(Number(e.target.value)); setExplored(true) }} />
           <select aria-label="Velocidad de reproducción" value={playbackRate} onChange={e => setPlaybackRate(Number(e.target.value))}><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option></select>
           <span className="timeline-state">{simulated ? (previousResult ? 'Resultado anterior' : resultType) : busy ? 'En ejecución' : 'Sin resultado'}</span>
         </div>
+        {tour !== null && <WelcomeTour step={tour} picked={picked && inDomain} hasResult={simulated} explored={explored} running={!!operation} onStep={goToTour} onClose={closeTour} />}
       </div>
 
       {rightOpen && <aside className="info-panel">

@@ -1,6 +1,47 @@
 @import "tailwindcss";
 @import "cesium/Build/Cesium/Widgets/widgets.css";
 
+.welcome-tour { position: absolute; z-index: 4; top: 58px; right: 62px; width: min(354px, calc(100% - 76px)); padding: 19px; border: 1px solid #dbe4ed; border-radius: 12px; background: #fff; color: #172c41; box-shadow: 0 6px 24px #0c23333b; }
+.welcome-tour.tour-step-4 { top: auto; bottom: 58px; right: 14px; }
+.welcome-tour h2 { margin: 7px 0; font-size: 19px; line-height: 1.2; font-weight: 650; }
+.welcome-tour h2:focus { outline: none; }
+.welcome-tour p { margin: 7px 0; font-size: 13px; line-height: 1.48; }
+.welcome-tour .tour-hint,.tour-kicker { color: #4b6178; font-size: 11px; }
+.tour-kicker { font-weight: 700; letter-spacing: .09em; }
+.tour-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.tour-actions button { color: #254867; font-size: 11px; padding: 6px; min-height: 32px; border-radius: 5px; cursor: pointer; }
+.tour-actions .tour-primary { margin-left: auto; padding-inline: 11px; color: white; background: #1d5e96; }
+.tour-actions button:disabled { opacity: .56; cursor: not-allowed; }
+[data-tour-focus="true"]:not(.map,.timeline) { outline: 2px solid #3189ce; outline-offset: 3px; }
+.map[data-tour-focus="true"]::after { position: absolute; z-index: 1; inset: 0; border: 3px solid #70b9ee; pointer-events: none; content: ''; }
+.timeline[data-tour-focus="true"] { box-shadow: inset 0 0 0 2px #3189ce; }
+.location-label { display: grid; gap: 2px; margin-bottom: 14px; color: #33465a; font-size: 12px; }
+.location-label small,.forecast-choices small,.scenario-result small { color: #53667a; }
+.scenario-options { display: grid; gap: 7px; margin: 11px 0 18px; }
+.scenario-question,.forecast-choices legend { font-size: 12px; font-weight: 650; }
+.scenario-options select,.archive-source select { padding: 5px 8px; border: 1px solid #c8d5e1; border-radius: 5px; font-size: 12px; }
+.forecast-choices { margin-top: 8px; }
+.forecast-choices label { display: flex; align-items: flex-start; gap: 7px; padding: 6px 0; font-size: 11px; cursor: pointer; }
+.forecast-choices input { margin-top: 2px; accent-color: #2169a4; }
+.forecast-choices small { display: block; line-height: 1.35; }
+.forecast-choices input:disabled + span { opacity: .63; }
+.result-view .scenario-result { margin: 10px 0; }
+.result-view .scenario-result summary,.map-legend summary { cursor: pointer; }
+.archive-source { display: grid; gap: 4px; font-size: 11px; }
+.control-panel .return-result { display: block; }
+.map-legend details { max-width: 200px; }
+@media(max-width:680px) {
+  .welcome-tour { left: 9px; right: auto; width: min(333px, calc(100% - 18px)); padding: 13px; }
+  .welcome-tour h2 { font-size: 16px; }
+  .welcome-tour.tour-step-4 { right: auto; }
+  .app-shell:is([data-tour-step="0"],[data-tour-step="1"],[data-tour-step="4"]) .workspace > .control-panel { visibility: hidden; }
+  .app-shell:is([data-tour-step="2"],[data-tour-step="3"],[data-tour-step="5"]) .workspace > .control-panel { top: 245px; max-height: calc(100% - 299px); }
+  .topbar .help-button { flex: none; }
+  .topbar .product-title { min-width: 0; line-height: 1.2; }
+  .app-shell .workspace:has(.map-column) { grid-template-columns: minmax(0,1fr); }
+  .map-toolbar .source-button { display: inline; margin-left: 5px; font-size: 10px; }
+}
+
 /* Explicitly constrain the grid track and the canvas, not the page scrollbar. */
 html body { min-height: 0; min-width: 0; }
 main.app-shell { height: 100vh; height: 100dvh; }

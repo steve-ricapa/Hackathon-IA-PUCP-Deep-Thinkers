@@ -243,6 +243,8 @@ El commit `aee8247` introduce v10; `fa5ec04` integra el PR #1 desde `modelo-v10`
 
 | Steve | Pulido del visor 3D | Encajar el mapa, separar borrador y resultado y reducir trabajo gráfico usando la reproducción guardada como control. | Verificado localmente con alcance parcial | 2026-12-08 | Chrome: a 1366×768 el documento pasó de 1320 a 768 px; barra visible también a 1440×900 y 1920×1080. Giro derecho y vuelta cardinal por teclado comprobados; reproducción archivada con cero consultas meteorológicas. Los FPS de Cesium no se certificaron: `requestAnimationFrame` no cuenta renders explícitos y las muestras no tienen la misma carga. Salud IPv4 local 6–10 ms; IPv6 sin listener. Sin inferencia ni cambios científicos. |
 
+| Steve | Recorrido contextual y primera simulación | Guiar acciones reales y distinguir configuración, ejecución y resultados sin recalcular pronósticos para el tutorial. | Verificado en Chrome | 2026-12-08 | Primera visita, recorrido completo con simulación GFS de una hora, reapertura, omisión persistente, selección de terreno no combustible, reproducción y comparación desde caché. La demo abre sin recorrido ni consultas meteorológicas; móvil 390×844 con mapa de ancho completo y línea de tiempo visible. Compilación del frontend con Compose. Sin cambios del modelo ni del motor. |
+
 ## Índice de papers
 
 **Implementado** indica que el expediente vincula la técnica al paper; no afirma réplica exacta. **Contextual** indica una referencia identificable, sin evidencia de que se usara para diseñar el experimento. **Pendiente** indica lectura o adopción por verificar. No contar referencias contextuales como trabajos realizados.
