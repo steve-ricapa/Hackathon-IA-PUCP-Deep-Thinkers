@@ -1,5 +1,7 @@
 # 🌱 Chakra 3K · el clima de tu chacra, a 3 km
 
+> **Prototipo adicional:** [Simulador experimental de incendios forestales](#simulador-experimental-de-incendios-forestales) (independiente de Chakra 3K).
+
 **Equipo Deep Thinkers · Hackathon IA PUCP 2026**
 
 Chakra 3K le dice a un agricultor del **Callejón de Huaylas** (Áncash) qué hacer en su chacra los próximos 3 días:
@@ -88,6 +90,27 @@ Piero) + 40 % *ensamble de U-Net residuales* (Jean Luka), con dos ajustes: a las
 reinicia y es casi una interpolación del GFS, una regresión por píxel; y **recencia**, más peso a las últimas semanas
 del train, que se parecen más a julio–agosto. Todo entrenado solo con la data oficial. Detalle en
 [`train/README.md`](train/README.md).
+
+## Simulador experimental de incendios forestales
+
+Piloto para Huaraz, Áncash. Permite seleccionar un punto de inicio, reproducir los perímetros simulados en un mapa 3D y comparar el GFS de ~27 km con el pronóstico de ~3 km del modelo v19. Es una herramienta de exploración, **no** un pronóstico de incendios ni un sistema de alerta o evacuación.
+
+- **Frontend:** React y Cesium muestran el terreno, las capas meteorológicas y la evolución del perímetro. Nginx sirve la web y reenvía las peticiones a la API.
+- **Backend:** FastAPI obtiene GFS de Open-Meteo, usa v19 para el pronóstico de 3 km y ejecuta ForeFire sobre el paisaje del piloto. Las cachés y los resultados guardados se almacenan en un volumen local.
+
+### Ejecutar con Docker
+
+1. Instala Docker con Compose v2. Desde la raíz del repositorio, copia `.env.example` a `.env` (`cp .env.example .env` en Git Bash o `Copy-Item .env.example .env` en PowerShell).
+2. Configura `DATA_SOURCE_DIR` y `MODEL_SOURCE_DIR` con tus rutas locales. Para usar IA v19, necesitas los archivos oficiales `train.npz` y `static.npz`, los cinco pesos del equipo y una caché GP v19 compatible registrada. Reutiliza una caché compatible si ya la tienes. Consulta la [guía de preparación](product/POST_GAME_VERIFICATION.md) para los artefactos y el terreno Copernicus. No subas datos, pesos, claves, cachés ni resultados privados a Git.
+3. Arranca el simulador y abre [http://localhost:8080](http://localhost:8080):
+
+   ```bash
+   docker compose -p fire-simulator-v1 up --build -d --wait
+   ```
+
+   Para detenerlo sin borrar los resultados guardados, usa `docker compose -p fire-simulator-v1 stop`. El arranque de Docker no descarga pesos ni prepara el GP.
+
+[Manual de uso](product/README.md) · [Arquitectura](product/ARCHITECTURE.md) · [Fuentes de datos](product/DATA_SOURCES.md) · [Resumen para la presentación](product/PRESENTATION.md)
 
 ## Reglas de datos
 

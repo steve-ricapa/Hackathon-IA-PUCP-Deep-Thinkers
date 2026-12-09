@@ -1,0 +1,11 @@
+fastapi==0.115.12
+uvicorn==0.34.0
+pydantic==2.11.3
+numpy==2.2.6
+pandas==2.2.3
+scipy==1.15.2
+requests==2.32.3
+forefire==2.6.0
+matplotlib==3.10.3
+rasterio==1.4.3
+shapely==2.1.1
